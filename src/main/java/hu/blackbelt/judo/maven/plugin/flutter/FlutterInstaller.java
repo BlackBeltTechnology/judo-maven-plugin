@@ -2,17 +2,10 @@ package hu.blackbelt.judo.maven.plugin.flutter;
 
 import hu.blackbelt.judo.maven.plugin.api.*;
 import org.apache.commons.io.FileUtils;
-import org.eclipse.jgit.api.CreateBranchCommand;
 import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.api.ListBranchCommand;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.api.errors.InvalidRemoteException;
 import org.eclipse.jgit.api.errors.TransportException;
-import org.eclipse.jgit.lib.ConfigConstants;
-import org.eclipse.jgit.lib.Constants;
-import org.eclipse.jgit.lib.Ref;
-import org.eclipse.jgit.lib.StoredConfig;
-import org.eclipse.jgit.transport.TransportHttp;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -25,13 +18,10 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class FlutterInstaller {
-
-    public static final String INSTALL_PATH = ".flutter";
 
     public static final Pattern FLUTTER_VERSION_INFO = Pattern.compile("Flutter.(.*).•.channel.(.*).•(.*)");
 
@@ -314,43 +304,6 @@ public class FlutterInstaller {
                     this.logger.info("Stashing dirty state");
                     git.stashCreate().call();
                 }
-
-                /*
-                StoredConfig config = git.getRepository().getConfig();
-                config.unsetSection("remote", "origin");
-                config.save();
-                config.setString("remote", "origin", "url", flutterGitUrl);
-
-                Optional<Ref> channelRef = git.branchList().call().stream()
-                        .filter(r -> r.getName().equals("refs/heads/" + flutterChannel)).findFirst();
-                if (channelRef.isPresent()) {
-                    this.logger.info("Set existing local channel:"  + channelRef.get().getName());
-                    git.checkout().setName(channelRef.get().getName()).setUpstreamMode(CreateBranchCommand.SetupUpstreamMode.TRACK)
-                            .setStartPoint("origin" + "/" + flutterChannel).call();
-                } else {
-                    this.logger.info("Create remote channel:"  + flutterChannel);
-                    git.checkout().setCreateBranch(true).setName(flutterChannel)                        .setUpstreamMode(CreateBranchCommand.SetupUpstreamMode.TRACK)
-                            .setStartPoint("origin" + "/" + flutterChannel).call();
-                }
-//                git.pull();
-                */
-
-                /*
-                for (Ref branch : git.branchList().setListMode(ListBranchCommand.ListMode.ALL).call()) {
-                    this.logger.info("Branch: " + branch.getLeaf().getName());
-                    String branchName = branch.getLeaf().getName();
-                    String remoteName = "origin";
-                    config.setString(ConfigConstants.CONFIG_BRANCH_SECTION, branchName,  ConfigConstants.CONFIG_KEY_REMOTE, remoteName);
-                    config.setString(ConfigConstants.CONFIG_BRANCH_SECTION, branchName, ConfigConstants.CONFIG_KEY_MERGE, Constants.R_HEADS + branchName);
-                } */
-                //config.save();
-                //git.checkout();
-
-                /*
-                for (String s : git.getRepository().getRemoteNames()) {
-                    logger.info("Remote: " + s);
-                } */
-
             } else {
                 this.logger.info("Cloning Flutter from git");
                 git = Git.cloneRepository()
@@ -358,30 +311,6 @@ public class FlutterInstaller {
                         .setDirectory(destinationDirectory)
                         .call();
             }
-
-            /*
-            List<Ref> branches = git.branchList().call();
-            for (Ref branch : branches) {
-                this.logger.info("Branch: " + branch.getName());
-            }
-
-            Optional<Ref> channelRef = git.branchList().call().stream()
-                    .filter(r -> r.getName().equals("refs/heads/" + flutterChannel)).findFirst();
-            if (channelRef.isPresent()) {
-                this.logger.info("Set existing local channel:"  + channelRef.get().getName());
-                git.checkout().setName(channelRef.get().getName()).call();
-            } else {
-                this.logger.info("Create remote channel:"  + flutterChannel);
-                git.checkout().setCreateBranch(true).setName(flutterChannel).call();
-            } */
-
-            /*
-            if (config.getPlatform().isLinux() || config.getPlatform().isMac() || config.getPlatform().isSunOS()) {
-                setExecutable(new File(destinationDirectory, "bin" + File.separator + "flutter"));
-                setExecutable(new File(destinationDirectory, "bin" + File.separator + "dart"));
-                setExecutable(new File(destinationDirectory, "bin" + File.separator + "internal" + File.separator + "shared.sh"));
-                setExecutable(new File(destinationDirectory, "bin" + File.separator + "internal" + File.separator + "update_dart_sdk.sh"));
-            } */
 
             FlutterExecutorConfig executorConfig = new InstallFlutterExecutorConfig(this.config);
 
@@ -393,66 +322,6 @@ public class FlutterInstaller {
             if (!flutterIsAlreadyInstalled()) {
                 throw new InstallationException("Could not install Flutter: Was not able to execute version check");
             }
-
-            /*
-            String downloadUrl = this.flutterDownloadRoot
-                    + this.config.getPlatform().getFlutterDownloadFilename(this.flutterVersion);
-
-            File tmpDirectory = getTempDirectory();
-
-            CacheDescriptor cacheDescriptor = new CacheDescriptor("flutter", this.flutterVersion,
-                    this.config.getPlatform().getArchiveExtension());
-
-            File archive = this.config.getCacheResolver().resolve(cacheDescriptor);
-
-            downloadFileIfMissing(downloadUrl, archive, this.userName, this.password);
-
-            try {
-                extractFile(archive, tmpDirectory);
-            } catch (ArchiveExtractionException e) {
-                if (e.getCause() instanceof EOFException) {
-                    // https://github.com/eirslett/frontend-maven-plugin/issues/794
-                    // The downloading was probably interrupted and archive file is incomplete:
-                    // delete it to retry from scratch
-                    this.logger.error("The archive file {} is corrupted and will be deleted. "
-                            + "Please try the build again.", archive.getPath());
-                    archive.delete();
-                    FileUtils.deleteDirectory(tmpDirectory);
-                }
-
-                throw e;
-            }
-
-            // Search for the flutter binary
-            File flutterBinary =
-                    new File(tmpDirectory, "flutter" + File.separator + "bin" + File.separator + "flutter");
-            if (!flutterBinary.exists()) {
-                throw new FileNotFoundException(
-                        "Could not find the downloaded Flutter binary in " + flutterBinary);
-            } else {
-                File destinationDirectory = getInstallDirectory();
-                deleteInstallDirectory(getInstallDirectory());
-                File extractedDirectory = new File(tmpDirectory, "flutter");
-                this.logger.info("Moving Flutter directory from {} to {}", extractedDirectory, destinationDirectory);
-                try {
-                    Files.move(extractedDirectory.toPath(), destinationDirectory.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                } catch (IOException e) {
-                    throw new InstallationException("Could not install Flutter: Was not allowed to rename "
-                            + extractedDirectory + " to " + destinationDirectory);
-                }
-                setExecutable(new File(destinationDirectory, "bin" + File.separator + "flutter"));
-                setExecutable(new File(destinationDirectory, "bin" + File.separator + "dart"));
-                setExecutable(new File(destinationDirectory, "bin" + File.separator + "internal" + File.separator + "shared.sh"));
-                setExecutable(new File(destinationDirectory, "bin" + File.separator + "internal" + File.separator + "update_dart_sdk.sh"));
-
-                deleteTempDirectory(tmpDirectory);
-                if (!flutterIsAlreadyInstalled()) {
-                    throw new InstallationException("Could not install Flutter: Was not able to execute version check");
-                }
-
-                this.logger.info("Installed Flutter locally.");
-            }
-             */
 
         } catch (InvalidRemoteException e) {
             throw new InstallationException("Could not install Flutter", e);
@@ -466,29 +335,7 @@ public class FlutterInstaller {
             throw new InstallationException("Could not execute Flutter", e);
         }
     }
-/*
-    private void createBranch(GitConfiguration gitConfig, String branchName, String newBranch, String origin)
-            throws BotRefactoringException, GitWorkflowException {
-        try (Git git = Git.open(new File(botConfig.getBotRefactoringDirectory() + gitConfig.getConfigurationId()))) {
-            // Try to create new branch
-            @SuppressWarnings("unused")
-            Ref ref = git.checkout().setCreateBranch(true).setName(newBranch)
-                    .setUpstreamMode(CreateBranchCommand.SetupUpstreamMode.TRACK)
-                    .setStartPoint(origin + "/" + branchName).call();
-            // Pull data
-            git.pull();
-            // If branch already exists
-        } catch (RefAlreadyExistsException r) {
-            logger.error(r.getMessage(), r);
-            throw new BotRefactoringException(
-                    "Issue was already refactored in the past! The bot database might have been resetted but not the fork itself.");
-        } catch (Exception e) {
-            logger.error(e.getMessage(), e);
-            throw new GitWorkflowException("Branch with the name " + "'" + newBranch + "' could not be created!");
-        }
-    }
 
- */
     private void setExecutable(File destinationBinary) throws InstallationException {
         if (!destinationBinary.setExecutable(true, false)) {
             throw new InstallationException(
