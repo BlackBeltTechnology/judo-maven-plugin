@@ -11,14 +11,14 @@ public interface FlutterExecutorConfig {
   Platform getPlatform();
 }
 
-final class InstallFlutterExecutorConfig implements FlutterExecutorConfig {
+final class DefaultFlutterExecutorConfig implements FlutterExecutorConfig {
 
   private static final String FLUTTER_WINDOWS = "\\bin\\flutter.bat";
   private static final String FLUTTER_DEFAULT = "/bin/flutter";
 
   private final InstallConfig installConfig;
 
-  public InstallFlutterExecutorConfig(InstallConfig installConfig) {
+  public DefaultFlutterExecutorConfig(InstallConfig installConfig) {
     this.installConfig = installConfig;
   }
 

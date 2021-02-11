@@ -37,19 +37,19 @@ public abstract class AbstractFlutterMojo extends AbstractMojo {
     /**
      * The base directory for running all Flutter commands. (Usually the directory that contains pubspec.yaml)
      */
-    @Parameter(defaultValue = "${basedir}", property = "workingDirectory", required = false)
+    @Parameter(defaultValue = "${basedir}", property = "flutter-working-directory", required = false)
     protected File workingDirectory;
 
     /**
      * The base directory for installing flutter.
      */
-    @Parameter(defaultValue = "${basedir}/.flutter", property = "installDirectory", required = false)
+    @Parameter(defaultValue = "${basedir}/.flutter", property = "flutter-install-directory", required = false)
     protected File installDirectory;
 
     /**
      * The temp directory for installing flutter.
      */
-    @Parameter(property = "tempDirectory", defaultValue = "${basedir}/target/temp", required = false)
+    @Parameter(property = "flutter-temp-directory", defaultValue = "${basedir}/target/temp", required = false)
     protected File tempDirectory;
 
     /**

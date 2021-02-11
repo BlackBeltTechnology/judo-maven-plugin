@@ -30,8 +30,12 @@ public final class FlutterPluginFactory {
         return new FlutterInstaller(getInstallConfig(), proxy, new DefaultArchiveExtractor(), new DefaultFileDownloader(proxy));
     }
 
+    public FlutterTaskRunner getFlutterExecutor(ProxyConfig proxy) {
+        return new DefaultFlutterTaskRunner(getExecutorConfig(), proxy);
+    }
+
     private FlutterExecutorConfig getExecutorConfig() {
-        return new InstallFlutterExecutorConfig(getInstallConfig());
+        return new DefaultFlutterExecutorConfig(getInstallConfig());
     }
 
     private InstallConfig getInstallConfig() {

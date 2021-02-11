@@ -17,25 +17,25 @@ public final class InstallFlutterMojo extends AbstractFlutterMojo {
     /**
      * Where to download Flutter binary from. Defaults to https://storage.googleapis.com/flutter_infra/releases/
      */
-    @Parameter(property = "flutterDownloadRoot", required = false)
+    @Parameter(property = "flutter-download-root", required = false, defaultValue = "https://storage.googleapis.com/flutter_infra/releases/")
     private String flutterDownloadRoot;
 
     /**
      * Where to download Flutter git from. Defaults to https://github.com/flutter/flutter.git
      */
-    @Parameter(property = "flutterGitUrl", required = false)
+    @Parameter(property = "flutter-git-url", required = false, defaultValue = "https://github.com/flutter/flutter.git")
     private String flutterGitUrl;
 
     /**
      * The version of Flutter to install.
      */
-    @Parameter(property="flutterVersion", required = false)
+    @Parameter(property="flutter-version", required = false)
     private String flutterVersion;
 
     /**
      * The channel of Flutter to install.
      */
-    @Parameter(property="flutterChannel", defaultValue = "stable", required = false)
+    @Parameter(property="flutter-channel", defaultValue = "stable", required = false)
     private String flutterChannel;
 
     /**
@@ -50,7 +50,7 @@ public final class InstallFlutterMojo extends AbstractFlutterMojo {
     /**
      * Skips execution of this mojo.
      */
-    @Parameter(property = "skip.installflutter", defaultValue = "${skip.installflutter}")
+    @Parameter(property = "flutter-install-skip", defaultValue = "${flutter-install-skip}")
     private boolean skip;
 
     @Component(role = SettingsDecrypter.class)

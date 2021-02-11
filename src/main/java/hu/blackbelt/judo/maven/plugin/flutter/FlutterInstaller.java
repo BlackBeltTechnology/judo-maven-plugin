@@ -105,7 +105,7 @@ public class FlutterInstaller {
 
     private boolean flutterIsAlreadyInstalled() {
         try {
-            FlutterExecutorConfig executorConfig = new InstallFlutterExecutorConfig(this.config);
+            FlutterExecutorConfig executorConfig = new DefaultFlutterExecutorConfig(this.config);
             File flutterFile = executorConfig.getFlutterPath();
             if (flutterFile.exists()) {
                 final String version =
@@ -195,7 +195,7 @@ public class FlutterInstaller {
 
                 deleteTempDirectory(tmpDirectory);
 
-                FlutterExecutorConfig executorConfig = new InstallFlutterExecutorConfig(this.config);
+                FlutterExecutorConfig executorConfig = new DefaultFlutterExecutorConfig(this.config);
                 new FlutterExecutor(executorConfig, Arrays.asList("doctor"), null).executeAndRedirectOutput(logger);
 
                 if (!flutterIsAlreadyInstalled()) {
@@ -270,7 +270,7 @@ public class FlutterInstaller {
 
                 deleteTempDirectory(tmpDirectory);
 
-                FlutterExecutorConfig executorConfig = new InstallFlutterExecutorConfig(this.config);
+                FlutterExecutorConfig executorConfig = new DefaultFlutterExecutorConfig(this.config);
                 new FlutterExecutor(executorConfig, Arrays.asList("doctor"), null).executeAndRedirectOutput(logger);
 
                 if (!flutterIsAlreadyInstalled()) {
@@ -312,7 +312,7 @@ public class FlutterInstaller {
                         .call();
             }
 
-            FlutterExecutorConfig executorConfig = new InstallFlutterExecutorConfig(this.config);
+            FlutterExecutorConfig executorConfig = new DefaultFlutterExecutorConfig(this.config);
 
             this.logger.info("Set Flutter to channel:"  + flutterChannel);
             new FlutterExecutor(executorConfig, Arrays.asList("channel", flutterChannel), null).executeAndRedirectOutput(logger);
