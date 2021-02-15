@@ -1,9 +1,13 @@
 package hu.blackbelt.judo.maven.plugin;
 
+import com.vdurmont.semver4j.Semver;
 import hu.blackbelt.judo.maven.plugin.modules.Environment;
+import hu.blackbelt.judo.maven.plugin.modules.EsmModelInfo;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import org.apache.maven.model.Dependency;
+import org.apache.maven.model.Plugin;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.aether.RepositorySystem;
@@ -15,7 +19,13 @@ import org.eclipse.aether.resolution.ArtifactRequest;
 import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.twdata.maven.mojoexecutor.MojoExecutor;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.xml.sax.SAXException;
 
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -52,18 +62,22 @@ public class ArtifactHandler {
     List<RemoteRepository> repositories;
     RepositorySystemSession repositorySystemSession;
 
+    /*
     @Getter
     String unpackedSourcesDirectory;
     @Getter
     String overridedSourcesDirectory;
     @Getter
     String generatedSourcesDirectory;
+    */
+
 
     PropertyResolver propertyResolver;
     Environment environment;
 
     Log log;
 
+    /*
     public MojoExecutor.Element prepareEolSourceDir(String artifact, String directory) throws MojoExecutionException {
         return prepareEolSourceDir(artifact, directory, true);
     }
@@ -92,8 +106,7 @@ public class ArtifactHandler {
         } catch (IOException e) {
             throw new MojoExecutionException("Could not unpack artifact", e);
         }
-
-    }
+    } */
 
     /**
      * Get the artifact file from the given url.
@@ -103,15 +116,7 @@ public class ArtifactHandler {
      */
     public File getArtifact(String url) throws MojoExecutionException {
         if (url.startsWith("mvn:")) {
-            Artifact artifact = new DefaultArtifact(url.toString().substring(4));
-            ArtifactRequest req = new ArtifactRequest().setRepositories(this.repositories).setArtifact(artifact);
-            ArtifactResult resolutionResult;
-            try {
-                resolutionResult = repositorySystem.resolveArtifact(repositorySystemSession, req);
-
-            } catch (ArtifactResolutionException e) {
-                throw new MojoExecutionException("Artifact " + url.toString() + " could not be resolved.", e);
-            }
+            ArtifactResult resolutionResult = getArtifactResult(url);
 
             // The file should exists, but we never know.
             File file = resolutionResult.getArtifact().getFile();
@@ -124,6 +129,24 @@ public class ArtifactHandler {
         }
     }
 
+    /**
+     * Get the artifact result from the given url.
+     * @param url
+     * @return
+     * @throws MojoExecutionException
+     */
+    public ArtifactResult getArtifactResult(String url) throws MojoExecutionException {
+        Artifact artifact = new DefaultArtifact(url.toString().substring(4));
+        ArtifactRequest req = new ArtifactRequest().setRepositories(this.repositories).setArtifact(artifact);
+        ArtifactResult resolutionResult;
+        try {
+            resolutionResult = repositorySystem.resolveArtifact(repositorySystemSession, req);
+
+        } catch (ArtifactResolutionException e) {
+            throw new MojoExecutionException("Artifact " + url.toString() + " could not be resolved.", e);
+        }
+        return resolutionResult;
+    }
 
     /**
      * Unzip a given ZIP file to given directory. If the given Src directory contains the file it is skipped.
@@ -289,6 +312,29 @@ public class ArtifactHandler {
                                         element("classifier", classifier)))),
                 environment.getExecutionEnvironment()
         );
+    }
+
+    public Document getDocument(File file) throws IOException, SAXException, ParserConfigurationException {
+        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+        DocumentBuilder db = dbf.newDocumentBuilder();
+        Document doc = db.parse(file);
+        doc.getDocumentElement().normalize();
+        return doc;
+    }
+
+    public EsmModelInfo getEsmModelInfo(File file) throws IOException, SAXException, ParserConfigurationException {
+        Document esmModelDocument = getDocument(file);
+        Element root = esmModelDocument.getDocumentElement();
+        if (!root.hasAttribute("metaVersion")) {
+            throw new ParserConfigurationException("Could not get 'metaVersion' attribute");
+        }
+        if (!root.hasAttribute("name")) {
+            throw new ParserConfigurationException("Could not get 'name' attribute");
+        }
+        return EsmModelInfo.builder()
+                .esmMetaModelVersion(new Semver(root.getAttribute("metaVersion"), Semver.SemverType.LOOSE))
+                .modelName(root.getAttribute("name"))
+                .build();
     }
 
 
