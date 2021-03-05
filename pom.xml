@@ -201,47 +201,10 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.16</version>
+            <version>1.18.18</version>
             <scope>provided</scope>
         </dependency>
 
-        <!--
-        <dependency>
-            <groupId>org.eclipse.emf</groupId>
-            <artifactId>org.eclipse.emf.ecore.xmi</artifactId>
-            <version>2.12.0</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.eclipse.epsilon</groupId>
-            <artifactId>epsilon-core</artifactId>
-            <version>1.5.1</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.eclipse.epsilon</groupId>
-            <artifactId>epsilon-emf</artifactId>
-            <version>1.5.1</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.eclipse.epsilon</groupId>
-            <artifactId>epsilon-hutn</artifactId>
-            <version>1.5.1</version>
-        </dependency>
-
-        <dependency>
-            <groupId>hu.blackbelt.epsilon</groupId>
-            <artifactId>epsilon-runtime-utils</artifactId>
-            <version>${epsilon-runtime-version}</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>hu.blackbelt.epsilon</groupId>
-            <artifactId>epsilon-runtime-execution</artifactId>
-            <version>${epsilon-runtime-version}</version>
-        </dependency>
-        -->
         
         <!-- Maven plugin development -->
         <dependency>
@@ -365,15 +328,63 @@
         </profile>
 
         <profile>
+            <id>judong-upstream-snapshot-undefined</id>
+            <activation>
+                <property>
+                    <name>!env.JUDONG_MAVEN_UPSTREAM_SNAPSHOT</name>
+                </property>
+            </activation>
+            <properties>
+                <judong-upstream-snapshot>https://nexus.judo.technology/repository/maven-judong/</judong-upstream-snapshot>
+            </properties>
+        </profile>
+        <profile>
+            <id>judong-upstream-snapshot-defined</id>
+            <activation>
+                <property>
+                    <name>env.JUDONG_MAVEN_UPSTREAM_SNAPSHOT</name>
+                </property>
+            </activation>
+            <properties>
+                <judong-upstream-snapshot>${env.JUDONG_MAVEN_UPSTREAM_SNAPSHOT}</judong-upstream-snapshot>
+            </properties>
+        </profile>
+
+        <profile>
+            <id>judong-upstream-release-undefined</id>
+            <activation>
+                <property>
+                    <name>!env.JUDONG_MAVEN_UPSTREAM_RELEASE</name>
+                </property>
+            </activation>
+            <properties>
+                <judong-upstream-release>https://nexus.judo.technology/repository/maven-judong/</judong-upstream-release>
+            </properties>
+        </profile>
+        <profile>
+            <id>judong-upstream-release-defined</id>
+            <activation>
+                <property>
+                    <name>env.JUDONG_MAVEN_UPSTREAM_RELEASE</name>
+                </property>
+            </activation>
+            <properties>
+                <judong-upstream-release>${env.JUDONG_MAVEN_UPSTREAM_RELEASE}</judong-upstream-release>
+            </properties>
+        </profile>
+
+        <profile>
             <id>release-judong</id>
             <distributionManagement>
                 <snapshotRepository>
                     <id>judong-nexus-distribution</id>
-                    <url>${env.JUDONG_MAVEN_UPSTREAM_SNAPSHOT}</url>
+                    <!--suppress UnresolvedMavenProperty -->
+                    <url>${judong-upstream-release}</url>
                 </snapshotRepository>
                 <repository>
                     <id>judong-nexus-distribution</id>
-                    <url>${env.JUDONG_MAVEN_UPSTREAM_RELEASE}</url>
+                    <!--suppress UnresolvedMavenProperty -->
+                    <url>${judong-upstream-snapshot}</url>
                 </repository>
             </distributionManagement>
         </profile>

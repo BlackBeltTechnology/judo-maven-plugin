@@ -3,21 +3,26 @@ package hu.blackbelt.judo.maven.plugin.modules;
 import com.vdurmont.semver4j.Semver;
 import hu.blackbelt.judo.maven.plugin.Log;
 import lombok.Builder;
-import lombok.NonNull;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Dependency;
-import org.apache.maven.model.Exclusion;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginManagement;
 import org.apache.maven.plugin.*;
-import org.apache.maven.plugin.descriptor.MojoDescriptor;
 import org.apache.maven.plugin.descriptor.PluginDescriptor;
 import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.component.repository.ComponentDependency;
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.lib.RepositoryBuilder;
+import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevWalk;
 import org.twdata.maven.mojoexecutor.MavenCompatibilityHelper;
 import org.twdata.maven.mojoexecutor.MojoExecutor;
 
-import java.util.ArrayList;
+import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
@@ -29,6 +34,7 @@ public class Environment {
     public static final String MAVEN_RESOURCES_PLUGIN_VERSION = "3.2.0";
     public static final String MAVEN_EXEC_PLUGIN_VERSION = "3.0.0";
     public static final String MAVEN_BUNDLE_PLUGIN_VERSION = "3.5.1";
+    public static final String MAVEN_ARCHETYPE_PLUGIN_VERSION = "3.2.0";
 
     MavenProject project;
     MavenSession mavenSession;
@@ -43,12 +49,87 @@ public class Environment {
                 dependencies);
     }
 
+    public Plugin getMavenArchetypePlugin(List<Dependency> dependencies) {
+        return plugin(
+                groupId("org.apache.maven.plugins"),
+                artifactId("maven-archetype-plugin"),
+                version(MAVEN_ARCHETYPE_PLUGIN_VERSION),
+                dependencies);
+    }
+
     public Plugin getMavenResourcesPlugin() {
         return plugin(
                 groupId("org.apache.maven.plugins"),
                 artifactId("maven-resources-plugin"),
                 version(MAVEN_RESOURCES_PLUGIN_VERSION)
         );
+    }
+
+    public File getProjectRoot() {
+        MavenProject project = mavenSession.getCurrentProject();
+        while (project.hasParent()) {
+            project = project.getParent();
+        }
+        return project.getFile().getParentFile();
+    }
+
+
+    public Git getProjectGitRepository() throws IOException, GitAPIException {
+        File gitMarker = new File(getProjectRoot(), ".git");
+        log.info("Checking git: " + getProjectRoot());
+        if (gitMarker.exists()) {
+            Repository repo =
+                    new RepositoryBuilder().findGitDir(getProjectRoot())
+                            .build();
+            Git git = Git.open(repo.getDirectory());
+            return git;
+            /*
+            Git git = Git.open(getProjectRoot());
+            if (!git.status().call().isClean()) {
+                log.info("GIT state is dirty");
+                git.stashCreate().call();
+            }
+            return git; */
+        } else {
+            log.warn("No git version");
+        }
+        return null;
+    }
+
+    public String getGitHash() {
+        Git git = null;
+        try {
+            git = getProjectGitRepository();
+        } catch (IOException | GitAPIException e) {
+            log.warn("Could not determinate git: " + e.getMessage());
+        }
+        if (git != null) {
+
+            /*
+            RevWalk walk = new RevWalk(git);
+            ObjectId head = null;
+            try {
+                head = git.resolve( "HEAD" );
+                if ( head != null ) {
+                    RevCommit lastCommit = walk.parseCommit( head );
+                    return lastCommit.getId().getName();
+                }
+            } catch (IOException e) {
+            }
+            */
+            RevCommit latestCommit = null;
+            try {
+                latestCommit = git.log().setMaxCount(1).call().iterator().next();
+                if (!git.status().call().isClean()) {
+                    return latestCommit.getName() + "-dirty-" + System.currentTimeMillis();
+                } else {
+                    return latestCommit.getName();
+                }
+            } catch (GitAPIException e) {
+                log.warn("GIT error: " + e.getMessage());
+            }
+        }
+        return null;
     }
 
     public Semver getTatamiVersion() throws MojoExecutionException {

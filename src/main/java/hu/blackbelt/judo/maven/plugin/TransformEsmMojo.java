@@ -41,6 +41,9 @@ public class TransformEsmMojo extends AbstractMojo {
     @Parameter(name = "esmModelDirectory", defaultValue = "${project.basedir}/model", property = "esm-model-directory", required = false)
     String esmModelDirectory;
 
+    @Parameter(name = "esmModel", defaultValue = "", property = "esm-model", required = false)
+    String esmModel;
+
     @Parameter(name = "esmModelNames", property = "esm-model-names", required = false)
     String esmModelNames;
 
@@ -50,11 +53,20 @@ public class TransformEsmMojo extends AbstractMojo {
     @Parameter(name = "rdbmsDialects", defaultValue = "hsqldb,postgresql,oracle", property = "rdbms-dialects", required = false)
     String rdbmsDialects;
 
+
+    // Default flutter client
+    @Parameter(name = "generateFlutterClient", defaultValue = "true", property = "generate-flutter-client", required = false)
+    Boolean generateFlutterClient;
+
     @Parameter(name = "flutterClientDirectory", defaultValue = "${project.build.directory}/classes/flutter-client", property = "flutter-client-directory", required = false)
     String flutterClientDirectory;
 
-    @Parameter(name = "appDirectory", defaultValue = "${project.build.directory}/classes/app", property = "app-directory", required = false)
-    String appDirectory;
+    // SDK based application
+    @Parameter(name = "generateApp", defaultValue = "true", property = "generate-app", required = false)
+    Boolean generateApp;
+
+    @Parameter(name = "applicationDirectory", defaultValue = "${project.build.directory}/classes/app", property = "app-directory", required = false)
+    String applicationDirectory;
 
 
     @Parameter(defaultValue = "${project}", readonly = true)
@@ -110,34 +122,50 @@ public class TransformEsmMojo extends AbstractMojo {
         init();
 
         File esmModelDirectoryFile = new File(esmModelDirectory);
-        if (!esmModelDirectoryFile.exists()) {
-            throw new MojoExecutionException("Could not find model directory: " + esmModelDirectory);
-        }
-
-        if (!esmModelDirectoryFile.isDirectory()) {
-            throw new MojoExecutionException("Given esm model directory is not a directory: " + esmModelDirectory);
-        }
-
         String[] modelNames;
-        if (esmModelNames == null || esmModelNames.trim().equals("")) {
-            log.info("esmModelNames is not defined as parameter, search for models in: " + esmModelDirectoryFile.getAbsolutePath());
 
-            // Open ESM model and get model name from it.
-            FilenameFilter filter = new FilenameFilter() {
-                @Override
-                public boolean accept(File f, String name) {
-                    return name.endsWith(".model");
+        if (esmModel == null || esmModel.trim().equals("")) {
+            if (!esmModelDirectoryFile.exists()) {
+                throw new MojoExecutionException("Could not find model directory: " + esmModelDirectory);
+            }
+
+            if (!esmModelDirectoryFile.isDirectory()) {
+                throw new MojoExecutionException("Given esm model directory is not a directory: " + esmModelDirectory);
+            }
+            if (esmModelNames == null || esmModelNames.trim().equals("")) {
+                log.info("esmModelNames is not defined as parameter, search for models in: " + esmModelDirectoryFile.getAbsolutePath());
+
+                // Open ESM model and get model name from it.
+                FilenameFilter filter = new FilenameFilter() {
+                    @Override
+                    public boolean accept(File f, String name) {
+                        return name.endsWith(".model");
+                    }
+                };
+                modelNames = new File(esmModelDirectory).list(filter);
+                if (modelNames == null || modelNames.length == 0) {
+                    throw new MojoExecutionException("Could  not find any model in esmModelDirectory: " + esmModelDirectory);
                 }
-            };
-            modelNames = new File(esmModelDirectory).list(filter);
-            if (modelNames == null || modelNames.length == 0) {
-                throw new MojoExecutionException("Could  not find any model in esmModelDirectory: " + esmModelDirectory);
+            } else {
+                List<String> names = Stream.of(esmModelNames.split(","))
+                        .map(s -> s.trim()).filter(s -> !s.equals(""))
+                        .collect(Collectors.toList());
+                modelNames = names.toArray(new String[names.size()]);
             }
         } else {
-            List<String> names = Stream.of(esmModelNames.split(","))
-                    .map(s -> s.trim()).filter(s -> !s.equals(""))
-                    .collect(Collectors.toList());
-            modelNames = names.toArray(new String[names.size()]);
+            log.info("Resolving ESM model file: " + esmModel);
+            File esmModelFile = artifactHandler.getArtifact(esmModel);
+            log.info("Using ESM model file: " + esmModelFile.getAbsolutePath());
+            esmModelDirectory = esmModelFile.getParent();
+            modelNames = new String[] { esmModelFile.getName() };
+        }
+
+        String modelVersion = environment.getGitHash();
+        if (modelVersion != null) {
+            log.info("GIT revision: " + modelVersion);
+        } else {
+            modelVersion = Long.toString(System.currentTimeMillis());
+            log.info("As model version using timestamp: " + modelVersion);
         }
 
         EsmModelPipeline esmModelPipeline = EsmModelPipeline.builder()
@@ -163,6 +191,7 @@ public class TransformEsmMojo extends AbstractMojo {
                         element("instructions",
                                 element("Include-Resource", "{maven-resources}, target/classes"),
                                 element("Judo-Models", modelNamesHeader),
+                                element("Judo-Model-Version", modelVersion),
                                 element("Judo-Tatami-Version", environment.getTatamiVersion().toString())
                         )
                 ),

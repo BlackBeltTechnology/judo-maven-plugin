@@ -5,9 +5,14 @@ import hu.blackbelt.judo.maven.plugin.modules.Environment;
 import hu.blackbelt.judo.maven.plugin.modules.EsmModelInfo;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Getter;
-import org.apache.maven.model.Dependency;
-import org.apache.maven.model.Plugin;
+import org.apache.commons.compress.archivers.ArchiveEntry;
+import org.apache.commons.compress.archivers.ArchiveInputStream;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
+import org.apache.commons.compress.compressors.CompressorInputStream;
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
+import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
+import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.aether.RepositorySystem;
@@ -18,7 +23,6 @@ import org.eclipse.aether.repository.RemoteRepository;
 import org.eclipse.aether.resolution.ArtifactRequest;
 import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
-import org.twdata.maven.mojoexecutor.MojoExecutor;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.xml.sax.SAXException;
@@ -26,16 +30,8 @@ import org.xml.sax.SAXException;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.file.FileAlreadyExistsException;
-import java.nio.file.FileVisitResult;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.SimpleFileVisitor;
+import java.io.*;
+import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 import java.util.zip.ZipEntry;
@@ -43,19 +39,13 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 import static hu.blackbelt.judo.maven.plugin.Constants.ARTIFACT;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.artifactId;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.configuration;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.element;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.executeMojo;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.goal;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.groupId;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.name;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.plugin;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.version;
+import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 
 @AllArgsConstructor
 @Builder
 public class ArtifactHandler {
+
+    final int BUFFER_SIZE = 4096;
 
     MavenProject project;
     RepositorySystem repositorySystem;
@@ -116,16 +106,40 @@ public class ArtifactHandler {
      */
     public File getArtifact(String url) throws MojoExecutionException {
         if (url.startsWith("mvn:")) {
-            ArtifactResult resolutionResult = getArtifactResult(url);
-
+            String mvnUrl = url;
+            String subUrl = "";
+            if (mvnUrl.contains("!")) {
+                subUrl = mvnUrl.substring(mvnUrl.lastIndexOf("!") + 1);
+                mvnUrl = mvnUrl.substring(0, mvnUrl.lastIndexOf("!"));
+            }
+            ArtifactResult resolutionResult = getArtifactResult(mvnUrl);
             // The file should exists, but we never know.
             File file = resolutionResult.getArtifact().getFile();
             if (file == null || !file.exists()) {
                 log.warn("Artifact " + url.toString() + " has no attached file. Its content will not be copied in the target model directory.");
             }
-            return file;
+
+            if (subUrl.equals("")) {
+                return file;
+            } else {
+                // Extract file from JAR or ZIP
+                File fileFromArchive = null;
+                try {
+                    fileFromArchive = getFileFromArchive(file, subUrl);
+                } catch (IOException e) {
+                    throw new MojoExecutionException("Could not decompress: " + fileFromArchive.getAbsolutePath() + " file: " + fileFromArchive);
+                }
+                if (fileFromArchive == null || !fileFromArchive.exists()) {
+                    throw new MojoExecutionException("File " + subUrl + " does not exists in " + file.getAbsolutePath());
+                }
+                return fileFromArchive;
+            }
         } else {
-            return new File(url);
+            File file = new File(url);
+            if (file == null || !file.exists()) {
+                log.warn("File " + url.toString() + " does not exists.");
+            }
+            return file;
         }
     }
 
@@ -357,5 +371,57 @@ public class ArtifactHandler {
         );
     } */
 
+    public File getFileFromArchive(File archive, String path) throws IOException {
+        CompressorInputStream compressorInputStream = null;
+        ArchiveInputStream archiveInputStream = null;
+        File outFile = null;
+        try {
+            if (archive.getName().toLowerCase().endsWith(".tgz") || archive.getName().toLowerCase().endsWith(".tar.gz")) {
+                compressorInputStream = new GzipCompressorInputStream(new FileInputStream(archive));
+                archiveInputStream = new TarArchiveInputStream(compressorInputStream);
+            } else if (archive.getName().toLowerCase().endsWith(".zip") || archive.getName().toLowerCase().endsWith(".jar")) {
+                archiveInputStream = new ZipArchiveInputStream(new FileInputStream(archive));
+            } else if (archive.getName().toLowerCase().endsWith(".bz2") || archive.getName().toLowerCase().endsWith(".tar.bzip2")) {
+                compressorInputStream = new BZip2CompressorInputStream(new FileInputStream(archive));
+                archiveInputStream = new TarArchiveInputStream(compressorInputStream);
+            }
 
+            if (archiveInputStream == null) {
+                throw new IOException("Could not open: " + archive.getAbsolutePath());
+            }
+            if (archiveInputStream != null) {
+                ArchiveEntry entry;
+                while ((entry = archiveInputStream.getNextEntry()) != null) {
+                    if (!entry.isDirectory() && entry.getName().equals(path)) {
+                        FileNameUtils.getExtension(path);
+                        outFile = File.createTempFile("artifacthandler", entry.getName().replaceAll("/","_"));
+                        int count;
+                        byte data[] = new byte[BUFFER_SIZE];
+                        FileOutputStream fos = new FileOutputStream(outFile, false);
+                        try (BufferedOutputStream dest = new BufferedOutputStream(fos, BUFFER_SIZE)) {
+                            while ((count = archiveInputStream.read(data, 0, BUFFER_SIZE)) != -1) {
+                                dest.write(data, 0, count);
+                            }
+                        }
+                        return outFile;
+                    }
+                }
+            }
+        } finally {
+            if (compressorInputStream != null) {
+                try {
+                    compressorInputStream.close();
+                } catch (Exception e) {
+                }
+            }
+
+            if (archiveInputStream != null) {
+                try {
+                    archiveInputStream.close();
+                } catch (Exception e) {
+                }
+            }
+        }
+        return null;
+    }
 }

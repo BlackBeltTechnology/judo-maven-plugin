@@ -112,6 +112,18 @@ public class EsmModelPipeline {
                     esmModelInfo.esmMetaModelVersion.toString()+ ")");
         }
 
+        /*
+        EsmDefaultWorkflow.builder()
+                .artifactHandler(artifactHandler)
+                .environment(environment)
+                .log(log)
+                .esmModel(esmModelTargetFile.getAbsolutePath())
+                .modelName(esmModelInfo.getModelName())
+                .modelTargetDirectory(modelTargetDirectory)
+                .dialectList(rdbmsDialects)
+                .build()
+                .execute();
+        */
         Esm2Psm esm2Psm = Esm2Psm.builder()
                 .artifactHandler(artifactHandler)
                 .environment(environment)
@@ -122,6 +134,17 @@ public class EsmModelPipeline {
                 .build();
 
         esm2Psm.execute();
+
+        PsmDefaultWorkflow.builder()
+                .artifactHandler(artifactHandler)
+                .environment(environment)
+                .log(log)
+                .psmModel(esm2Psm.getPsmModelFile().getAbsolutePath())
+                .modelName(esmModelInfo.getModelName())
+                .modelTargetDirectory(modelTargetDirectory)
+                .dialectList(rdbmsDialects)
+                .build()
+                .execute();
 
         Esm2Ui esm2Ui = Esm2Ui.builder()
                 .artifactHandler(artifactHandler)
@@ -134,16 +157,6 @@ public class EsmModelPipeline {
 
         esm2Ui.execute();
 
-        PsmDefaultWorkflow.builder()
-                .artifactHandler(artifactHandler)
-                .environment(environment)
-                .log(log)
-                .psmModel(esm2Psm.getPsmModelFile().getAbsolutePath())
-                .modelName(esmModelInfo.getModelName())
-                .modelTargetDirectory(modelTargetDirectory)
-                .dialectList(rdbmsDialects)
-                .build()
-                .execute();
 
         if (processedModelNames == null) {
             processedModelNames = new ArrayList<>();
