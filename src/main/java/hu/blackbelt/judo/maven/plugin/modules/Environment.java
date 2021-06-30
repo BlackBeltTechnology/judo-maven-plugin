@@ -35,6 +35,7 @@ public class Environment {
     public static final String MAVEN_EXEC_PLUGIN_VERSION = "3.0.0";
     public static final String MAVEN_BUNDLE_PLUGIN_VERSION = "3.5.1";
     public static final String MAVEN_ARCHETYPE_PLUGIN_VERSION = "3.2.0";
+    public static final String SLF4J_API_VERSION = "1.6.2";
 
     MavenProject project;
     MavenSession mavenSession;
@@ -177,16 +178,49 @@ public class Environment {
 
     public List<Dependency> slf4jDependencies() throws MojoExecutionException {
         return Arrays.asList(
+                /*
                 dependency(
                         "org.slf4j",
                         "slf4j-api",
-                        "1.6.2"
+                        "1.7.30"
                 ),
                 dependency(
+                        "org.apache.logging.log4j",
+                        "log4j-api",
+                        "2.7"
+                ),
+                dependency(
+                        "org.apache.logging.log4j",
+                        "log4j-core",
+                        "2.7"
+                ),
+                dependency(
+                        "org.apache.logging.log4j",
+                        "log4j-slf4j-impl",
+                        "2.7"
+                ) */
+
+                /*
+                dependency(
                         "org.slf4j",
-                        "slf4j-simple",
-                        "1.6.2"
-                ));
+                        "slf4j-log4j12",
+                        "1.7.30"
+                ) */
+
+                dependency(
+                        "org.slf4j",
+                        "slf4j-api",
+                        "1.7.30"
+                ),
+
+                dependency(
+                        "org.slf4j",
+                        "slf4j-log4j12",
+                        "1.7.30"
+                )
+
+                );
+
     }
 
 

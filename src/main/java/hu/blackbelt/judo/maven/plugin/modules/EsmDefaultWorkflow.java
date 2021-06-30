@@ -43,7 +43,7 @@ public class EsmDefaultWorkflow {
                 configuration(
                         element("modelName", modelName),
                         element("destination", modelTargetDirectory),
-                        element("psmModelFile", esmModelFile.getAbsolutePath()),
+                        element("esmModelFile", esmModelFile.getAbsolutePath()),
                         element("dialectList", dialectList)
                 ),
                 environment.getExecutionEnvironment()

@@ -31,27 +31,20 @@
     </developers>
     
     <properties>
-        <project-shortname>judo-meta-esm</project-shortname>
-        <project-repositoryId>BlackBeltTechnology/judo-meta-esm</project-repositoryId>
-        <osgi-default-import>
-            org.osgi.framework;version="[1.8,2.0)",
-            !lombok,
-            javax.annotation;version="[1.0,2)"
-        </osgi-default-import>
+        <project-shortname>judo-maven-plugin</project-shortname>
+        <project-repositoryId>BlackBeltTechnology/judo-maven-plugin</project-repositoryId>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <timestamp>${maven.build.timestamp}</timestamp>
         <maven.build.timestamp.format>yyyyMMddHHmmss</maven.build.timestamp.format>
-
-        <epsilon-runtime-version>1.2.5.20201120_160408_045ee84_develop</epsilon-runtime-version>
-        <epsilon-runtime-eclipse-version>1.2.5.20210115_043021_15e0c93_develop</epsilon-runtime-eclipse-version>
-
         <src.dir>src/main</src.dir>
 
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>
         <slf4j-version>1.6.6</slf4j-version>
 
+        <!--
         <log4j.configuration>log4j.properties</log4j.configuration>
+        -->
     </properties>
 
         
@@ -269,6 +262,24 @@
             <groupId>org.codehaus.plexus</groupId>
             <artifactId>plexus-utils</artifactId>
             <version>3.1.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>1.7.30</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-log4j12</artifactId>
+            <version>1.7.30</version>
+        </dependency>
+
+        <dependency>
+            <groupId>log4j</groupId>
+            <artifactId>log4j</artifactId>
+            <version>1.2.17</version>
         </dependency>
 
         <!--

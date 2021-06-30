@@ -68,6 +68,9 @@ public class TransformEsmMojo extends AbstractMojo {
     @Parameter(name = "applicationDirectory", defaultValue = "${project.build.directory}/classes/app", property = "app-directory", required = false)
     String applicationDirectory;
 
+    @Parameter(name = "log4jConfig", defaultValue = "${project.basedir}/log4j.properties", property = "log4j-config", required = false)
+    String log4jConfig;
+
 
     @Parameter(defaultValue = "${project}", readonly = true)
     public MavenProject project;
@@ -97,6 +100,11 @@ public class TransformEsmMojo extends AbstractMojo {
 
 
     public void init() throws MojoExecutionException {
+        //System.setProperty("log4j.configuration", log4jConfig);
+        PropertyConfigurator
+
+                //.configure(thi.class.getClassLoader().getResource("basic/log4j.properties"));
+
         log = new MavenLog(getLog());
 
         environment = Environment.builder()

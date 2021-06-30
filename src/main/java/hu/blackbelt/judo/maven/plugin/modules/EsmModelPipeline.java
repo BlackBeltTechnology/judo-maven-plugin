@@ -112,7 +112,6 @@ public class EsmModelPipeline {
                     esmModelInfo.esmMetaModelVersion.toString()+ ")");
         }
 
-        /*
         EsmDefaultWorkflow.builder()
                 .artifactHandler(artifactHandler)
                 .environment(environment)
@@ -123,7 +122,8 @@ public class EsmModelPipeline {
                 .dialectList(rdbmsDialects)
                 .build()
                 .execute();
-        */
+
+        /*
         Esm2Psm esm2Psm = Esm2Psm.builder()
                 .artifactHandler(artifactHandler)
                 .environment(environment)
@@ -155,7 +155,7 @@ public class EsmModelPipeline {
                 .modelTargetDirectory(modelTargetDirectory)
                 .build();
 
-        esm2Ui.execute();
+        esm2Ui.execute(); */
 
 
         if (processedModelNames == null) {
