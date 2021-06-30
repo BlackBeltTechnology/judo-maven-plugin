@@ -5,6 +5,7 @@ import hu.blackbelt.judo.maven.plugin.Log;
 import lombok.Builder;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Dependency;
+import org.apache.maven.model.DependencyManagement;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.model.PluginManagement;
 import org.apache.maven.plugin.*;
@@ -13,11 +14,9 @@ import org.apache.maven.project.MavenProject;
 import org.codehaus.plexus.component.repository.ComponentDependency;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
-import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.lib.RepositoryBuilder;
 import org.eclipse.jgit.revwalk.RevCommit;
-import org.eclipse.jgit.revwalk.RevWalk;
 import org.twdata.maven.mojoexecutor.MavenCompatibilityHelper;
 import org.twdata.maven.mojoexecutor.MojoExecutor;
 
@@ -133,12 +132,42 @@ public class Environment {
         return null;
     }
 
-    public Semver getTatamiVersion() throws MojoExecutionException {
-        Semver semver = new Semver(getTatamiMavenPlugin().getVersion(), Semver.SemverType.LOOSE);
+    public Semver getTatamiWorkflowPluginVersion() throws MojoExecutionException {
+        Semver semver = new Semver(getTatamiWorkflowMavenPlugin().getVersion(), Semver.SemverType.LOOSE);
         return semver;
     }
 
-    public Plugin getTatamiMavenPlugin() throws MojoExecutionException {
+    public Semver getTatamiClientVersion() throws MojoExecutionException {
+        String tatamiClientVersion = project.getProperties().getProperty("judo-tatami-client-version");
+        if (tatamiClientVersion == null) {
+            MavenProject currentProject = mavenSession.getCurrentProject();
+
+            if (currentProject != null) {
+                for (Dependency d : currentProject.getDependencies()) {
+                    if ("hu.blackbelt.judo.tatami".equals(d.getGroupId()) && "judo-tatami-esm2ui".equals(d.getArtifactId())) {
+                        tatamiClientVersion = d.getVersion();
+                        break;
+                    }
+                }
+
+                if (tatamiClientVersion == null || tatamiClientVersion.trim().equals("")) {
+                    DependencyManagement dm = currentProject.getDependencyManagement();
+                    if (dm != null && currentProject != null) {
+                        for (Dependency d : dm.getDependencies()) {
+                            if ("hu.blackbelt.judo.tatami".equals(d.getGroupId()) && "judo-tatami-esm2ui".equals(d.getArtifactId())) {
+                                tatamiClientVersion = d.getVersion();
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Semver semver = new Semver(tatamiClientVersion, Semver.SemverType.LOOSE);
+        return semver;
+    }
+
+    public Plugin getTatamiWorkflowMavenPlugin() throws MojoExecutionException {
         String tatamiVersion = project.getProperties().getProperty("judo-tatami-version");
         // If property not set trying to determinate plugin version.
         if (tatamiVersion == null) {
@@ -287,7 +316,7 @@ public class Environment {
      */
 
     public Semver getDependencyVersionFromTatami(String groupId, String artifactId) throws InvalidPluginDescriptorException, PluginNotFoundException, PluginDescriptorParsingException, MojoExecutionException, PluginResolutionException {
-        Plugin plugin = getTatamiMavenPlugin();
+        Plugin plugin = getTatamiWorkflowMavenPlugin();
         MavenProject currentProject = mavenSession.getCurrentProject();
         PluginDescriptor pluginDescriptor = MavenCompatibilityHelper.loadPluginDescriptor(plugin, getExecutionEnvironment(), mavenSession);
         for (ComponentDependency dependency : pluginDescriptor.getDependencies()) {

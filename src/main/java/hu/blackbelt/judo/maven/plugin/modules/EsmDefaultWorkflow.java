@@ -38,7 +38,7 @@ public class EsmDefaultWorkflow {
         }
 
         executeMojo(
-                environment.getTatamiMavenPlugin(),
+                environment.getTatamiWorkflowMavenPlugin(),
                 goal("esm-default-workflow"),
                 configuration(
                         element("modelName", modelName),

@@ -101,7 +101,7 @@ public class TransformEsmMojo extends AbstractMojo {
 
     public void init() throws MojoExecutionException {
         //System.setProperty("log4j.configuration", log4jConfig);
-        PropertyConfigurator
+//        PropertyConfigurator
 
                 //.configure(thi.class.getClassLoader().getResource("basic/log4j.properties"));
 
@@ -200,7 +200,7 @@ public class TransformEsmMojo extends AbstractMojo {
                                 element("Include-Resource", "{maven-resources}, target/classes"),
                                 element("Judo-Models", modelNamesHeader),
                                 element("Judo-Model-Version", modelVersion),
-                                element("Judo-Tatami-Version", environment.getTatamiVersion().toString())
+                                element("Judo-Tatami-Version", environment.getTatamiWorkflowPluginVersion().toString())
                         )
                 ),
                 environment.getExecutionEnvironment()

@@ -13,7 +13,7 @@ import java.util.Arrays;
 import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 
 @Builder
-public class Esm2Ui {
+public class  Esm2Ui {
 
     @NonNull final Environment environment;
     @NonNull final ArtifactHandler artifactHandler;
@@ -27,7 +27,7 @@ public class Esm2Ui {
         return dependency(
                 "hu.blackbelt.judo.tatami",
                 "judo-tatami-esm2ui",
-                environment.getTatamiVersion().toString()
+                environment.getTatamiClientVersion().toString()
         );
     }
 

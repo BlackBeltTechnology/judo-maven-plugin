@@ -4,11 +4,8 @@ import hu.blackbelt.judo.maven.plugin.ArtifactHandler;
 import hu.blackbelt.judo.maven.plugin.Log;
 import lombok.Builder;
 import lombok.NonNull;
-import org.apache.maven.model.Dependency;
 import org.apache.maven.plugin.MojoExecutionException;
 
-import javax.swing.plaf.basic.BasicDesktopIconUI;
-import java.io.File;
 import java.util.Collections;
 
 import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
@@ -46,7 +43,7 @@ public class GenerateApp {
                 configuration(
                         element("archetypeGroupId", "hu.blackbelt.judo"),
                         element("archetypeArtifactId", "judo-sdk-archetype"),
-                        element("archetypeVersion", environment.getTatamiVersion().toString()),
+                        element("archetypeVersion", environment.getTatamiWorkflowPluginVersion().toString()),
                         element("interactiveMode", "false")
                 ),
                 environment.getExecutionEnvironment()

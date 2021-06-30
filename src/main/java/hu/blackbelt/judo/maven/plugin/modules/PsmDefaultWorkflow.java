@@ -4,13 +4,9 @@ import hu.blackbelt.judo.maven.plugin.ArtifactHandler;
 import hu.blackbelt.judo.maven.plugin.Log;
 import lombok.Builder;
 import lombok.NonNull;
-import org.apache.maven.model.Dependency;
 import org.apache.maven.plugin.MojoExecutionException;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 
@@ -42,7 +38,7 @@ public class PsmDefaultWorkflow {
         }
 
         executeMojo(
-                environment.getTatamiMavenPlugin(),
+                environment.getTatamiWorkflowMavenPlugin(),
                 goal("psm-default-workflow"),
                 configuration(
                         element("modelName", modelName),

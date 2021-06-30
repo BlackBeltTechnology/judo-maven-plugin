@@ -8,9 +8,7 @@ import org.apache.maven.model.Dependency;
 import org.apache.maven.plugin.MojoExecutionException;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 
@@ -29,7 +27,7 @@ public class Esm2Psm {
         return dependency(
                 "hu.blackbelt.judo.tatami",
                 "judo-tatami-esm2psm",
-                environment.getTatamiVersion().toString()
+                environment.getTatamiWorkflowPluginVersion().toString()
         );
     }
 
