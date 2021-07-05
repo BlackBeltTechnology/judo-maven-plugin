@@ -167,7 +167,7 @@ public class Environment {
         return semver;
     }
 
-    public Plugin getTatamiWorkflowMavenPlugin() throws MojoExecutionException {
+    public String getTatamiVersionFromPom() throws MojoExecutionException {
         String tatamiVersion = project.getProperties().getProperty("judo-tatami-version");
         // If property not set trying to determinate plugin version.
         if (tatamiVersion == null) {
@@ -181,6 +181,20 @@ public class Environment {
                     }
                 }
             }
+        }
+        return tatamiVersion;
+    }
+
+    public Plugin getTatamiWorkflowMavenPlugin() throws MojoExecutionException {
+        return getTatamiWorkflowMavenPlugin(null);
+    }
+
+    public Plugin getTatamiWorkflowMavenPlugin(Semver tatamiVersionGiven) throws MojoExecutionException {
+        String tatamiVersion = null;
+        if (tatamiVersionGiven == null) {
+            tatamiVersion = getTatamiVersionFromPom();
+        } else {
+            tatamiVersion = tatamiVersionGiven.toString();
         }
 
         if (tatamiVersion == null || tatamiVersion.trim().equals("")) {
@@ -207,12 +221,18 @@ public class Environment {
 
     public List<Dependency> slf4jDependencies() throws MojoExecutionException {
         return Arrays.asList(
-                /*
                 dependency(
                         "org.slf4j",
                         "slf4j-api",
                         "1.7.30"
                 ),
+                dependency(
+                        "org.slf4j",
+                        "slf4j-simple",
+                        "1.7.30"
+                )
+
+                /*
                 dependency(
                         "org.apache.logging.log4j",
                         "log4j-api",
@@ -236,6 +256,7 @@ public class Environment {
                         "1.7.30"
                 ) */
 
+                /*
                 dependency(
                         "org.slf4j",
                         "slf4j-api",
@@ -246,7 +267,7 @@ public class Environment {
                         "org.slf4j",
                         "slf4j-log4j12",
                         "1.7.30"
-                )
+                ) */
 
                 );
 

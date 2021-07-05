@@ -50,11 +50,9 @@ public class EsmModelPipeline {
 
     }
 
-    public void executeModel(File esmModelDirectoryFile, String modelName) throws MojoExecutionException {
+    public File getEsmModelFile(File esmModelDirectoryFile, String modelName) throws MojoExecutionException {
         log.info("- Processing: " + modelName);
 
-        // Try with as defined
-        boolean fileFound = false;
         File modelFile = new File(modelName);
         if (!modelFile.exists()) {
             modelFile = new File(esmModelDirectoryFile, modelName);
@@ -69,6 +67,10 @@ public class EsmModelPipeline {
             throw new MojoExecutionException("Model file is not a file: " + modelFile.getAbsolutePath());
         }
 
+        return modelFile;
+    }
+
+    public EsmModelInfo prepareEsmModel(File modelFile) throws MojoExecutionException {
         EsmModelInfo esmModelInfo;
         try {
             esmModelInfo = artifactHandler.getEsmModelInfo(modelFile);
@@ -89,11 +91,14 @@ public class EsmModelPipeline {
         } catch (IOException e) {
             throw new MojoExecutionException("Could not copy ESM model: " + modelFile.getAbsolutePath() + " to " + esmModelTargetFile.getAbsolutePath());
         }
+        return esmModelInfo;
+    }
 
+    public Semver getTatamiEsmVersion(EsmModelInfo esmModelInfo) throws MojoExecutionException {
         Semver tatamiEsmVersion = null;
         try {
             tatamiEsmVersion = environment.getEsmVersionFromTatami();
-        } catch (InvalidPluginDescriptorException | PluginResolutionException | PluginDescriptorParsingException | PluginNotFoundException e) {
+        } catch (InvalidPluginDescriptorException | PluginResolutionException | PluginDescriptorParsingException | PluginNotFoundException | MojoExecutionException e) {
             throw new MojoExecutionException("Could not determinate ESM version from tatami");
         }
 
@@ -111,15 +116,25 @@ public class EsmModelPipeline {
                     tatamiEsmVersion.toString() + ") is newer than the model's meta version (" +
                     esmModelInfo.esmMetaModelVersion.toString()+ ")");
         }
+        return tatamiEsmVersion;
+    }
+
+    public void executeModel(File esmModelDirectoryFile, String modelName) throws MojoExecutionException {
+
+        File esnModelFile = getEsmModelFile(esmModelDirectoryFile, modelName);
+        EsmModelInfo esmModelInfo = prepareEsmModel(esnModelFile);
+//        Semver tatamuVersion = getTatamiEsmVersion(esmModelInfo);
+
 
         EsmDefaultWorkflow.builder()
                 .artifactHandler(artifactHandler)
                 .environment(environment)
                 .log(log)
-                .esmModel(esmModelTargetFile.getAbsolutePath())
+                .esmModel(esnModelFile.getAbsolutePath())
                 .modelName(esmModelInfo.getModelName())
                 .modelTargetDirectory(modelTargetDirectory)
                 .dialectList(rdbmsDialects)
+//                .tatamiVersion(tatamuVersion)
                 .build()
                 .execute();
 
