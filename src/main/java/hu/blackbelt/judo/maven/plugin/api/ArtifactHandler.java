@@ -1,8 +1,8 @@
-package hu.blackbelt.judo.maven.plugin;
+package hu.blackbelt.judo.maven.plugin.api;
 
-import com.vdurmont.semver4j.Semver;
+import hu.blackbelt.judo.maven.plugin.Log;
+import hu.blackbelt.judo.maven.plugin.api.PropertyResolver;
 import hu.blackbelt.judo.maven.plugin.modules.Environment;
-import hu.blackbelt.judo.maven.plugin.modules.EsmModelInfo;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import org.apache.commons.compress.archivers.ArchiveEntry;
@@ -23,13 +23,7 @@ import org.eclipse.aether.repository.RemoteRepository;
 import org.eclipse.aether.resolution.ArtifactRequest;
 import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.xml.sax.SAXException;
 
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 import java.io.*;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -52,51 +46,10 @@ public class ArtifactHandler {
     List<RemoteRepository> repositories;
     RepositorySystemSession repositorySystemSession;
 
-    /*
-    @Getter
-    String unpackedSourcesDirectory;
-    @Getter
-    String overridedSourcesDirectory;
-    @Getter
-    String generatedSourcesDirectory;
-    */
-
-
     PropertyResolver propertyResolver;
     Environment environment;
 
     Log log;
-
-    /*
-    public MojoExecutor.Element prepareEolSourceDir(String artifact, String directory) throws MojoExecutionException {
-        return prepareEolSourceDir(artifact, directory, true);
-    }
-
-    public MojoExecutor.Element prepareEolSourceDir(String artifact, String directory, boolean delete) throws MojoExecutionException {
-        unpackEpsilonArtifact(artifact, directory, true);
-        return element("sourceDirectory", unpackedSourcesDirectory + File.separator + directory);
-    }
-
-    public void unpackEpsilonArtifact(String url, String directory, boolean delete) throws MojoExecutionException {
-        File artifact = getArtifact(propertyResolver.substitutePropertyValue(url, project.getProperties(), System.getProperties()));
-
-        File targetDir = new File(unpackedSourcesDirectory + File.separator + directory);
-        File sourceDir = new File(overridedSourcesDirectory + File.separator + directory);
-
-        Path targetFile = Paths.get(targetDir.getAbsolutePath()).resolve(artifact.getName());
-
-        try {
-            copyDirectory(sourceDir.getAbsolutePath(), targetDir.getAbsolutePath(), delete);
-
-            if (artifact.getName().toLowerCase().endsWith("zip") || artifact.getName().toLowerCase().endsWith("jar") ) {
-                unzipFile(artifact, targetDir);
-            } else if (!Files.exists(targetFile)) {
-                Files.copy(Paths.get(artifact.getAbsolutePath()), targetFile);
-            }
-        } catch (IOException e) {
-            throw new MojoExecutionException("Could not unpack artifact", e);
-        }
-    } */
 
     /**
      * Get the artifact file from the given url.
@@ -327,30 +280,6 @@ public class ArtifactHandler {
                 environment.getExecutionEnvironment()
         );
     }
-
-    public Document getDocument(File file) throws IOException, SAXException, ParserConfigurationException {
-        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-        DocumentBuilder db = dbf.newDocumentBuilder();
-        Document doc = db.parse(file);
-        doc.getDocumentElement().normalize();
-        return doc;
-    }
-
-    public EsmModelInfo getEsmModelInfo(File file) throws IOException, SAXException, ParserConfigurationException {
-        Document esmModelDocument = getDocument(file);
-        Element root = esmModelDocument.getDocumentElement();
-        if (!root.hasAttribute("metaVersion")) {
-            throw new ParserConfigurationException("Could not get 'metaVersion' attribute");
-        }
-        if (!root.hasAttribute("name")) {
-            throw new ParserConfigurationException("Could not get 'name' attribute");
-        }
-        return EsmModelInfo.builder()
-                .esmMetaModelVersion(new Semver(root.getAttribute("metaVersion"), Semver.SemverType.LOOSE))
-                .modelName(root.getAttribute("name"))
-                .build();
-    }
-
 
     /*
     public void createChecksum() throws MojoExecutionException{

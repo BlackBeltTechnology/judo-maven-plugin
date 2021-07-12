@@ -1,6 +1,6 @@
 package hu.blackbelt.judo.maven.plugin.modules;
 
-import hu.blackbelt.judo.maven.plugin.ArtifactHandler;
+import hu.blackbelt.judo.maven.plugin.api.ArtifactHandler;
 import hu.blackbelt.judo.maven.plugin.Log;
 import lombok.Builder;
 import lombok.NonNull;
@@ -21,13 +21,13 @@ public class  Esm2Ui {
 
     @NonNull final String modelName;
     @NonNull final String esmModel;
-    @NonNull final String modelTargetDirectory;
+    @NonNull final File modelTargetDirectory;
 
     public Dependency esm2UiDependency() throws MojoExecutionException {
         return dependency(
                 "hu.blackbelt.judo.tatami",
                 "judo-tatami-esm2ui",
-                environment.getTatamiClientVersion().toString()
+                environment.getTatamitatamiClientVersion().toString()
         );
     }
 
@@ -39,14 +39,13 @@ public class  Esm2Ui {
 
         File esmModelFile = artifactHandler.getArtifact(esmModel);
 
-        File modelTargetDirectoryFile = new File(modelTargetDirectory);
-        if (modelTargetDirectoryFile.exists() && modelTargetDirectoryFile.isFile()) {
-            throw new MojoExecutionException("Mode target directory exists, but its a file: " + modelTargetDirectoryFile.getAbsolutePath());
+        if (modelTargetDirectory.exists() && modelTargetDirectory.isFile()) {
+            throw new MojoExecutionException("Mode target directory exists, but its a file: " + modelTargetDirectory.getAbsolutePath());
         }
         File uiModelFile = getUiModelFile();
         if (uiModelFile.exists()) {
             if (uiModelFile.isDirectory()) {
-                throw new MojoExecutionException("UI model file is a directory: " + modelTargetDirectoryFile.getAbsolutePath());
+                throw new MojoExecutionException("UI model file is a directory: " + modelTargetDirectory.getAbsolutePath());
             }
             log.warn("UI model file already exists, overwriting: " + uiModelFile.getAbsolutePath());
             if (uiModelFile.delete()) {

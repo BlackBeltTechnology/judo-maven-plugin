@@ -1,12 +1,10 @@
 package hu.blackbelt.judo.maven.plugin.modules;
 
-import com.vdurmont.semver4j.Semver;
-import hu.blackbelt.judo.maven.plugin.ArtifactHandler;
+import hu.blackbelt.judo.maven.plugin.api.ArtifactHandler;
 import hu.blackbelt.judo.maven.plugin.Log;
 import lombok.Builder;
 import lombok.NonNull;
 import org.apache.maven.plugin.MojoExecutionException;
-import org.apache.maven.plugins.annotations.Parameter;
 
 import java.io.File;
 
@@ -21,11 +19,8 @@ public class EsmDefaultWorkflow {
 
     @NonNull final String modelName;
     @NonNull final String esmModel;
-    @NonNull final String modelTargetDirectory;
+    @NonNull final File modelTargetDirectory;
     @NonNull final String dialectList;
-
-
-//    final Semver tatamiVersion;
 
     @Builder.Default
     private Boolean runInParallel = true;
@@ -80,15 +75,14 @@ public class EsmDefaultWorkflow {
 
         File esmModelFile = artifactHandler.getArtifact(esmModel);
 
-        File modelTargetDirectoryFile = new File(modelTargetDirectory);
-        if (modelTargetDirectoryFile.exists() && modelTargetDirectoryFile.isFile()) {
-            throw new MojoExecutionException("Mode target directory exists, but its a file: " + modelTargetDirectoryFile.getAbsolutePath());
+        if (modelTargetDirectory.exists() && modelTargetDirectory.isFile()) {
+            throw new MojoExecutionException("Mode target directory exists, but its a file: " + modelTargetDirectory.getAbsolutePath());
         }
         if (!esmModelFile.exists()) {
             throw new MojoExecutionException("PSM model file does not exists: " + esmModelFile.getAbsolutePath());
         }
         if (esmModelFile.isDirectory()) {
-            throw new MojoExecutionException("PSM model file is a directory: " + modelTargetDirectoryFile.getAbsolutePath());
+            throw new MojoExecutionException("PSM model file is a directory: " + modelTargetDirectory.getAbsolutePath());
         }
 
         executeMojo(
@@ -96,7 +90,7 @@ public class EsmDefaultWorkflow {
                 goal("esm-default-workflow"),
                 configuration(
                         element("modelName", modelName),
-                        element("destination", modelTargetDirectory),
+                        element("destination", this.modelTargetDirectory.getAbsolutePath()),
                         element("esmModelFile", esmModelFile.getAbsolutePath()),
                         element("dialectList", dialectList),
                         element("runInParallel", runInParallel.toString()),

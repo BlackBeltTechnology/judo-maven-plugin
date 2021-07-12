@@ -1,5 +1,6 @@
-package hu.blackbelt.judo.maven.plugin;
+package hu.blackbelt.judo.maven.plugin.mojos.flutter;
 
+import hu.blackbelt.judo.maven.plugin.api.MojoUtils;
 import hu.blackbelt.judo.maven.plugin.api.InstallationException;
 import hu.blackbelt.judo.maven.plugin.api.ProxyConfig;
 import hu.blackbelt.judo.maven.plugin.flutter.FlutterPluginFactory;

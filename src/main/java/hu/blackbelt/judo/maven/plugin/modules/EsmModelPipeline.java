@@ -1,7 +1,8 @@
 package hu.blackbelt.judo.maven.plugin.modules;
 
 import com.vdurmont.semver4j.Semver;
-import hu.blackbelt.judo.maven.plugin.ArtifactHandler;
+import hu.blackbelt.judo.maven.plugin.api.ArtifactHandler;
+import hu.blackbelt.judo.maven.plugin.mojos.esm.EsmModelResolver;
 import hu.blackbelt.judo.maven.plugin.Log;
 import lombok.Builder;
 import lombok.Getter;
@@ -25,8 +26,8 @@ public class EsmModelPipeline {
     @NonNull final Log log;
 
     @NonNull final String[] esmModelNames;
-    @NonNull final String esmModelDirectory;
-    @NonNull final String modelTargetDirectory;
+    @NonNull final File esmModelDirectory;
+    @NonNull final File modelTargetDirectory;
     @NonNull final String rdbmsDialects;
 
     @Getter
@@ -34,7 +35,7 @@ public class EsmModelPipeline {
 
     public void executeAll() throws MojoExecutionException {
 
-        File esmModelDirectoryFile = new File(esmModelDirectory);
+        File esmModelDirectoryFile = esmModelDirectory; //new File(esmModelDirectory);
         if (!esmModelDirectoryFile.exists()) {
             throw new MojoExecutionException("Could not find model directory: " + esmModelDirectory);
         }
@@ -45,35 +46,15 @@ public class EsmModelPipeline {
 
         // Copy models to target
         for (String modelName : esmModelNames) {
-            executeModel(esmModelDirectoryFile, modelName);
+            executeModelFull(esmModelDirectoryFile, modelName);
         }
 
     }
 
-    public File getEsmModelFile(File esmModelDirectoryFile, String modelName) throws MojoExecutionException {
-        log.info("- Processing: " + modelName);
-
-        File modelFile = new File(modelName);
-        if (!modelFile.exists()) {
-            modelFile = new File(esmModelDirectoryFile, modelName);
-        }
-        if (!modelFile.exists()) {
-            modelFile = new File(esmModelDirectoryFile, modelName + ".model");
-        }
-        if (!modelFile.exists()) {
-            throw new MojoExecutionException("Model file does not exists: " + modelFile.getAbsolutePath());
-        }
-        if (!modelFile.isFile()) {
-            throw new MojoExecutionException("Model file is not a file: " + modelFile.getAbsolutePath());
-        }
-
-        return modelFile;
-    }
-
-    public EsmModelInfo prepareEsmModel(File modelFile) throws MojoExecutionException {
-        EsmModelInfo esmModelInfo;
+    public EsmModelResolver.EsmModelInfo prepareEsmModel(File modelFile) throws MojoExecutionException {
+        EsmModelResolver.EsmModelInfo esmModelInfo;
         try {
-            esmModelInfo = artifactHandler.getEsmModelInfo(modelFile);
+            esmModelInfo = EsmModelResolver.getEsmModelInfo(modelFile);
         } catch (IOException | SAXException | ParserConfigurationException e) {
             throw new MojoExecutionException("Could not parse ESM model: " + modelFile.getAbsolutePath());
         }
@@ -94,7 +75,7 @@ public class EsmModelPipeline {
         return esmModelInfo;
     }
 
-    public Semver getTatamiEsmVersion(EsmModelInfo esmModelInfo) throws MojoExecutionException {
+    public Semver getTatamiEsmVersion(EsmModelResolver.EsmModelInfo esmModelInfo) throws MojoExecutionException {
         Semver tatamiEsmVersion = null;
         try {
             tatamiEsmVersion = environment.getEsmVersionFromTatami();
@@ -109,52 +90,27 @@ public class EsmModelPipeline {
         if (tatamiEsmVersion.isLowerThan(esmModelInfo.getEsmMetaModelVersion())) {
             log.warn("Tatami ESM meta version (" +
                     tatamiEsmVersion.toString() + ") is older than the model's meta version (" +
-                    esmModelInfo.esmMetaModelVersion.toString()+ ")");
+                    esmModelInfo.getEsmMetaModelVersion().toString()+ ")");
         }
         if (tatamiEsmVersion.isGreaterThan(esmModelInfo.getEsmMetaModelVersion())) {
             log.warn("Tatami ESM meta version (" +
                     tatamiEsmVersion.toString() + ") is newer than the model's meta version (" +
-                    esmModelInfo.esmMetaModelVersion.toString()+ ")");
+                    esmModelInfo.getEsmMetaModelVersion().toString()+ ")");
         }
         return tatamiEsmVersion;
     }
 
-    public void executeModel(File esmModelDirectoryFile, String modelName) throws MojoExecutionException {
+    public void executeModelFull(File esmModelDirectoryFile, String modelName) throws MojoExecutionException {
 
-        File esnModelFile = getEsmModelFile(esmModelDirectoryFile, modelName);
-        EsmModelInfo esmModelInfo = prepareEsmModel(esnModelFile);
-//        Semver tatamuVersion = getTatamiEsmVersion(esmModelInfo);
-
+        File esmModelFile = EsmModelResolver.getEsmModelFile(esmModelDirectoryFile, modelName);
+        EsmModelResolver.EsmModelInfo esmModelInfo = prepareEsmModel(esmModelFile);
+        Semver esmVersion = getTatamiEsmVersion(esmModelInfo);
 
         EsmDefaultWorkflow.builder()
                 .artifactHandler(artifactHandler)
                 .environment(environment)
                 .log(log)
-                .esmModel(esnModelFile.getAbsolutePath())
-                .modelName(esmModelInfo.getModelName())
-                .modelTargetDirectory(modelTargetDirectory)
-                .dialectList(rdbmsDialects)
-//                .tatamiVersion(tatamuVersion)
-                .build()
-                .execute();
-
-        /*
-        Esm2Psm esm2Psm = Esm2Psm.builder()
-                .artifactHandler(artifactHandler)
-                .environment(environment)
-                .log(log)
-                .esmModel(esmModelTargetFile.getAbsolutePath())
-                .modelName(esmModelInfo.getModelName())
-                .modelTargetDirectory(modelTargetDirectory)
-                .build();
-
-        esm2Psm.execute();
-
-        PsmDefaultWorkflow.builder()
-                .artifactHandler(artifactHandler)
-                .environment(environment)
-                .log(log)
-                .psmModel(esm2Psm.getPsmModelFile().getAbsolutePath())
+                .esmModel(esmModelFile.getAbsolutePath())
                 .modelName(esmModelInfo.getModelName())
                 .modelTargetDirectory(modelTargetDirectory)
                 .dialectList(rdbmsDialects)
@@ -165,12 +121,12 @@ public class EsmModelPipeline {
                 .artifactHandler(artifactHandler)
                 .environment(environment)
                 .log(log)
-                .esmModel(esmModelTargetFile.getAbsolutePath())
+                .esmModel(esmModelFile.getAbsolutePath())
                 .modelName(esmModelInfo.getModelName())
                 .modelTargetDirectory(modelTargetDirectory)
                 .build();
 
-        esm2Ui.execute(); */
+        esm2Ui.execute();
 
 
         if (processedModelNames == null) {
@@ -178,4 +134,41 @@ public class EsmModelPipeline {
         }
         processedModelNames.add(esmModelInfo.getModelName());
     }
+
+
+    public void executeModelBackend(File esmModelDirectoryFile, String modelName) throws MojoExecutionException {
+
+        File esnModelFile = EsmModelResolver.getEsmModelFile(esmModelDirectoryFile, modelName);
+        EsmModelResolver.EsmModelInfo esmModelInfo = prepareEsmModel(esnModelFile);
+        Semver esmVersion = getTatamiEsmVersion(esmModelInfo);
+
+        EsmDefaultWorkflow.builder()
+                .artifactHandler(artifactHandler)
+                .environment(environment)
+                .log(log)
+                .esmModel(esnModelFile.getAbsolutePath())
+                .modelName(esmModelInfo.getModelName())
+                .modelTargetDirectory(modelTargetDirectory)
+                .dialectList(rdbmsDialects)
+                .build()
+                .execute();
+
+        Esm2Ui esm2Ui = Esm2Ui.builder()
+                .artifactHandler(artifactHandler)
+                .environment(environment)
+                .log(log)
+                .esmModel(esnModelFile.getAbsolutePath())
+                .modelName(esmModelInfo.getModelName())
+                .modelTargetDirectory(modelTargetDirectory)
+                .build();
+
+        esm2Ui.execute();
+
+
+        if (processedModelNames == null) {
+            processedModelNames = new ArrayList<>();
+        }
+        processedModelNames.add(esmModelInfo.getModelName());
+    }
+
 }

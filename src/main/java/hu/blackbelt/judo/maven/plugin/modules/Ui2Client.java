@@ -1,6 +1,6 @@
 package hu.blackbelt.judo.maven.plugin.modules;
 
-import hu.blackbelt.judo.maven.plugin.ArtifactHandler;
+import hu.blackbelt.judo.maven.plugin.api.ArtifactHandler;
 import hu.blackbelt.judo.maven.plugin.Log;
 import lombok.Builder;
 import lombok.NonNull;
@@ -27,7 +27,7 @@ public class Ui2Client {
         return dependency(
                 "hu.blackbelt.judo.tatami",
                 "judo-tatami-ui2client",
-                environment.getTatamiClientVersion().toString()
+                environment.getTatamitatamiClientVersion().toString()
         );
     }
 

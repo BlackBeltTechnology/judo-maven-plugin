@@ -1,6 +1,6 @@
-package hu.blackbelt.judo.maven.plugin;
+package hu.blackbelt.judo.maven.plugin.mojos.flutter;
 
-import hu.blackbelt.judo.maven.plugin.api.InstallationException;
+import hu.blackbelt.judo.maven.plugin.api.MojoUtils;
 import hu.blackbelt.judo.maven.plugin.api.ProxyConfig;
 import hu.blackbelt.judo.maven.plugin.api.TaskRunnerException;
 import hu.blackbelt.judo.maven.plugin.flutter.FlutterPluginFactory;
@@ -9,7 +9,6 @@ import org.apache.maven.plugins.annotations.Component;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
-import org.apache.maven.settings.Server;
 import org.apache.maven.settings.crypto.SettingsDecrypter;
 import org.sonatype.plexus.build.incremental.BuildContext;
 

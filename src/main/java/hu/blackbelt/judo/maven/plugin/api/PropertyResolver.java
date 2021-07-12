@@ -1,8 +1,8 @@
-package hu.blackbelt.judo.maven.plugin;
+package hu.blackbelt.judo.maven.plugin.api;
 
 import java.util.Properties;
 
-class PropertyResolver {
+public class PropertyResolver {
 
     /**
      * Retrieves a property value, replacing values like ${token} using the Properties to look them up. Shamelessly

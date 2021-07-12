@@ -1,4 +1,4 @@
-package hu.blackbelt.judo.maven.plugin;
+package hu.blackbelt.judo.maven.plugin.api;
 
 class ExpansionBuffer {
     private final StringBuilder resolved = new StringBuilder();

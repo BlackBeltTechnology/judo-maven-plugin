@@ -22,8 +22,11 @@ import org.twdata.maven.mojoexecutor.MojoExecutor;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 
@@ -137,25 +140,25 @@ public class Environment {
         return semver;
     }
 
-    public Semver getTatamiClientVersion() throws MojoExecutionException {
-        String tatamiClientVersion = project.getProperties().getProperty("judo-tatami-client-version");
-        if (tatamiClientVersion == null) {
+    public Semver getVersion(String groupId, String artifactId, String property) throws MojoExecutionException {
+        String resolvedVersion = project.getProperties().getProperty(property);
+        if (resolvedVersion == null) {
             MavenProject currentProject = mavenSession.getCurrentProject();
 
             if (currentProject != null) {
                 for (Dependency d : currentProject.getDependencies()) {
-                    if ("hu.blackbelt.judo.tatami".equals(d.getGroupId()) && "judo-tatami-esm2ui".equals(d.getArtifactId())) {
-                        tatamiClientVersion = d.getVersion();
+                    if (groupId.equals(d.getGroupId()) && artifactId.equals(d.getArtifactId())) {
+                        resolvedVersion = d.getVersion();
                         break;
                     }
                 }
 
-                if (tatamiClientVersion == null || tatamiClientVersion.trim().equals("")) {
+                if (resolvedVersion == null || resolvedVersion.trim().equals("")) {
                     DependencyManagement dm = currentProject.getDependencyManagement();
                     if (dm != null && currentProject != null) {
                         for (Dependency d : dm.getDependencies()) {
-                            if ("hu.blackbelt.judo.tatami".equals(d.getGroupId()) && "judo-tatami-esm2ui".equals(d.getArtifactId())) {
-                                tatamiClientVersion = d.getVersion();
+                            if (groupId.equals(d.getGroupId()) && artifactId.equals(d.getArtifactId())) {
+                                resolvedVersion = d.getVersion();
                                 break;
                             }
                         }
@@ -163,9 +166,30 @@ public class Environment {
                 }
             }
         }
-        Semver semver = new Semver(tatamiClientVersion, Semver.SemverType.LOOSE);
+        if (resolvedVersion == null || resolvedVersion.trim().equals("")) {
+            throw new MojoExecutionException(groupId + "/" + artifactId +" is not provided. Please provide it in pom.xml \n" +
+                    "with '<" + property + ">version</" + property + ">' \n" +
+                    "or provide with as system parameter with '-D" + property + "' argument or \n" +
+                    "provide 'mvn:" + groupId + ":" + artifactId + "' dependency");
+        }
+
+        Semver semver = new Semver(resolvedVersion, Semver.SemverType.LOOSE);
         return semver;
     }
+
+    public Semver getTatamitatamiClientVersion() throws MojoExecutionException {
+        return getVersion("hu.blackbelt.judo.tatami", "judo-tatami-esm2ui", "judo-tatami-client-version");
+    }
+
+
+    public Semver getFlutterFrontendArchetypeVersion() throws MojoExecutionException {
+        return getVersion("hu.blackbelt.judo", "judo-flutter-frontend-archetype", "judo-flutter-frontend-archetype-version");
+    }
+
+    public Semver getKarafbackendArchetypeVersion() throws MojoExecutionException {
+        return getVersion("hu.blackbelt.judo", "judo-sdk-archetype", "judo-karaf-backend-archetype-version");
+    }
+
 
     public String getTatamiVersionFromPom() throws MojoExecutionException {
         String tatamiVersion = project.getProperties().getProperty("judo-tatami-version");
@@ -184,6 +208,20 @@ public class Environment {
         }
         return tatamiVersion;
     }
+
+    public List<Dependency> getDeclaredPluginDependencies() throws MojoExecutionException {
+        MavenProject currentProject = mavenSession.getCurrentProject();
+        PluginManagement pm = currentProject.getPluginManagement();
+        if (pm != null && currentProject != null) {
+            for (Plugin p : pm.getPlugins()) {
+                if ("hu.blackbelt.judo".equals(p.getGroupId()) && "judo-maven-plugin".equals(p.getArtifactId())) {
+                    return p.getDependencies();
+                }
+            }
+        }
+        return new ArrayList();
+    }
+
 
     public Plugin getTatamiWorkflowMavenPlugin() throws MojoExecutionException {
         return getTatamiWorkflowMavenPlugin(null);
@@ -207,7 +245,7 @@ public class Environment {
                 groupId("hu.blackbelt.judo.tatami"),
                 artifactId("judo-tatami-workflow-maven-plugin"),
                 version(tatamiVersion.toString()),
-                slf4jDependencies()
+                Stream.concat(getDeclaredPluginDependencies().stream(), slf4jDependencies().stream()).collect(Collectors.toList())
             );
     }
 
@@ -231,91 +269,9 @@ public class Environment {
                         "slf4j-simple",
                         "1.7.30"
                 )
-
-                /*
-                dependency(
-                        "org.apache.logging.log4j",
-                        "log4j-api",
-                        "2.7"
-                ),
-                dependency(
-                        "org.apache.logging.log4j",
-                        "log4j-core",
-                        "2.7"
-                ),
-                dependency(
-                        "org.apache.logging.log4j",
-                        "log4j-slf4j-impl",
-                        "2.7"
-                ) */
-
-                /*
-                dependency(
-                        "org.slf4j",
-                        "slf4j-log4j12",
-                        "1.7.30"
-                ) */
-
-                /*
-                dependency(
-                        "org.slf4j",
-                        "slf4j-api",
-                        "1.7.30"
-                ),
-
-                dependency(
-                        "org.slf4j",
-                        "slf4j-log4j12",
-                        "1.7.30"
-                ) */
-
-                );
-
-    }
-
-
-    /*
-    @NonNull final String generatorVersion;
-    @NonNull final String generatorGroupId;
-    @NonNull final String epsilonPluginVersion;
-    @NonNull final String previousModelVersion;
-
-
-    public Plugin getEpsilonMavenPlugin() {
-        return plugin(
-                groupId("hu.blackbelt.epsilon"),
-                artifactId("epsilon-maven-plugin"),
-                version((String)project.getProperties().get("epsilon.plugin.version")),
-                getPluginDependencies()
         );
+
     }
-
-    public List<Dependency> getPluginDependencies(){
-        List<Dependency> ret = new ArrayList<Dependency>();
-        List<Plugin> plugins = project.getBuild().getPlugins();
-        for (Plugin plugin : plugins) {
-            if (plugin.getArtifactId().equals("judo-maven-plugin")) {
-                List<Dependency> dependencies = plugin.getDependencies();
-                Exclusion epsilonCoreExclusion = new Exclusion();
-                epsilonCoreExclusion.setGroupId("org.eclipse.epsilon");
-                epsilonCoreExclusion.setArtifactId("epsilon-core");
-
-                Exclusion epsilonEmfExclusion = new Exclusion();
-                epsilonEmfExclusion.setGroupId("org.eclipse.epsilon");
-                epsilonEmfExclusion.setArtifactId("epsilon-emf");
-
-                for (Dependency dependency : dependencies) {
-                    Dependency dep = dependency.clone();
-                    dep.addExclusion(epsilonCoreExclusion);
-                    dep.addExclusion(epsilonEmfExclusion);
-                    ret.add(dep);
-                }
-            }
-        }
-        return ret;
-    }
-
-     */
 
     public MojoExecutor.ExecutionEnvironment getExecutionEnvironment() {
         return executionEnvironment(
@@ -325,20 +281,8 @@ public class Environment {
         );
     }
 
-    /*
-    public void setGeneratorGroupAndVersion() throws MojoExecutionException {
-        log.info("setGeneratorGroupAndPermission");
-        project.getProperties().put("generator.version", generatorVersion);
-        project.getProperties().put("generator.groupId", generatorGroupId);
-        project.getProperties().put("epsilon.plugin.version", epsilonPluginVersion);
-        project.getProperties().put("model.previousVersion", previousModelVersion);
-    }
-
-     */
-
     public Semver getDependencyVersionFromTatami(String groupId, String artifactId) throws InvalidPluginDescriptorException, PluginNotFoundException, PluginDescriptorParsingException, MojoExecutionException, PluginResolutionException {
         Plugin plugin = getTatamiWorkflowMavenPlugin();
-        MavenProject currentProject = mavenSession.getCurrentProject();
         PluginDescriptor pluginDescriptor = MavenCompatibilityHelper.loadPluginDescriptor(plugin, getExecutionEnvironment(), mavenSession);
         for (ComponentDependency dependency : pluginDescriptor.getDependencies()) {
             if (dependency.getGroupId().equals(groupId) &&
