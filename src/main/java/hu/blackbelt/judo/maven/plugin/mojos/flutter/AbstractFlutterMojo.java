@@ -1,9 +1,11 @@
-package hu.blackbelt.judo.maven.plugin;
+package hu.blackbelt.judo.maven.plugin.mojos.flutter;
 
 import java.io.File;
 import java.util.Map;
 
+import hu.blackbelt.judo.maven.plugin.api.MojoUtils;
 import hu.blackbelt.judo.maven.plugin.api.FlutterException;
+import hu.blackbelt.judo.maven.plugin.api.RepositoryCacheResolver;
 import hu.blackbelt.judo.maven.plugin.api.TaskRunnerException;
 import hu.blackbelt.judo.maven.plugin.flutter.FlutterPluginFactory;
 import org.apache.maven.plugin.AbstractMojo;

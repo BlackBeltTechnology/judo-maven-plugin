@@ -1,6 +1,5 @@
-package hu.blackbelt.judo.maven.plugin;
+package hu.blackbelt.judo.maven.plugin.api;
 
-import hu.blackbelt.judo.maven.plugin.api.ProxyConfig;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.settings.Proxy;
@@ -19,16 +18,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-class MojoUtils {
+public class MojoUtils {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MojoUtils.class);
 
-    static <E extends Throwable> MojoFailureException toMojoFailureException(E e) {
+    public static <E extends Throwable> MojoFailureException toMojoFailureException(E e) {
         String causeMessage = e.getCause() != null ? ": " + e.getCause().getMessage() : "";
         return new MojoFailureException(e.getMessage() + causeMessage, e);
     }
 
-    static ProxyConfig getProxyConfig(MavenSession mavenSession, SettingsDecrypter decrypter) {
+    public static ProxyConfig getProxyConfig(MavenSession mavenSession, SettingsDecrypter decrypter) {
         if (mavenSession == null ||
                 mavenSession.getSettings() == null ||
                 mavenSession.getSettings().getProxies() == null ||
@@ -58,7 +57,7 @@ class MojoUtils {
         return decryptedResult.getProxy();
     }
 
-    static Server decryptServer(String serverId, MavenSession mavenSession, SettingsDecrypter decrypter) {
+    public static Server decryptServer(String serverId, MavenSession mavenSession, SettingsDecrypter decrypter) {
         if (StringUtils.isEmpty(serverId)) {
             return null;
         }

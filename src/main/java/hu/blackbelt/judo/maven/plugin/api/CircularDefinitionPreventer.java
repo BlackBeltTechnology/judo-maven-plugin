@@ -1,4 +1,4 @@
-package hu.blackbelt.judo.maven.plugin;
+package hu.blackbelt.judo.maven.plugin.api;
 
 import java.util.HashSet;
 import java.util.Iterator;

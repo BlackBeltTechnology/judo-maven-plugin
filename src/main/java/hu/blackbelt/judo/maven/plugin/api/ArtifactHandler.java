@@ -1,9 +1,18 @@
-package hu.blackbelt.judo.maven.plugin;
+package hu.blackbelt.judo.maven.plugin.api;
 
+import hu.blackbelt.judo.maven.plugin.Log;
+import hu.blackbelt.judo.maven.plugin.api.PropertyResolver;
 import hu.blackbelt.judo.maven.plugin.modules.Environment;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Getter;
+import org.apache.commons.compress.archivers.ArchiveEntry;
+import org.apache.commons.compress.archivers.ArchiveInputStream;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
+import org.apache.commons.compress.compressors.CompressorInputStream;
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
+import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
+import org.apache.commons.compress.utils.FileNameUtils;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.project.MavenProject;
 import org.eclipse.aether.RepositorySystem;
@@ -14,18 +23,9 @@ import org.eclipse.aether.repository.RemoteRepository;
 import org.eclipse.aether.resolution.ArtifactRequest;
 import org.eclipse.aether.resolution.ArtifactResolutionException;
 import org.eclipse.aether.resolution.ArtifactResult;
-import org.twdata.maven.mojoexecutor.MojoExecutor;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.nio.file.FileAlreadyExistsException;
-import java.nio.file.FileVisitResult;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.SimpleFileVisitor;
+import java.io.*;
+import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.List;
 import java.util.zip.ZipEntry;
@@ -33,67 +33,23 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 import static hu.blackbelt.judo.maven.plugin.Constants.ARTIFACT;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.artifactId;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.configuration;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.element;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.executeMojo;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.goal;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.groupId;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.name;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.plugin;
-import static org.twdata.maven.mojoexecutor.MojoExecutor.version;
+import static org.twdata.maven.mojoexecutor.MojoExecutor.*;
 
 @AllArgsConstructor
 @Builder
 public class ArtifactHandler {
+
+    final int BUFFER_SIZE = 4096;
 
     MavenProject project;
     RepositorySystem repositorySystem;
     List<RemoteRepository> repositories;
     RepositorySystemSession repositorySystemSession;
 
-    @Getter
-    String unpackedSourcesDirectory;
-    @Getter
-    String overridedSourcesDirectory;
-    @Getter
-    String generatedSourcesDirectory;
-
     PropertyResolver propertyResolver;
     Environment environment;
 
     Log log;
-
-    public MojoExecutor.Element prepareEolSourceDir(String artifact, String directory) throws MojoExecutionException {
-        return prepareEolSourceDir(artifact, directory, true);
-    }
-
-    public MojoExecutor.Element prepareEolSourceDir(String artifact, String directory, boolean delete) throws MojoExecutionException {
-        unpackEpsilonArtifact(artifact, directory, true);
-        return element("sourceDirectory", unpackedSourcesDirectory + File.separator + directory);
-    }
-
-    public void unpackEpsilonArtifact(String url, String directory, boolean delete) throws MojoExecutionException {
-        File artifact = getArtifact(propertyResolver.substitutePropertyValue(url, project.getProperties(), System.getProperties()));
-
-        File targetDir = new File(unpackedSourcesDirectory + File.separator + directory);
-        File sourceDir = new File(overridedSourcesDirectory + File.separator + directory);
-
-        Path targetFile = Paths.get(targetDir.getAbsolutePath()).resolve(artifact.getName());
-
-        try {
-            copyDirectory(sourceDir.getAbsolutePath(), targetDir.getAbsolutePath(), delete);
-
-            if (artifact.getName().toLowerCase().endsWith("zip") || artifact.getName().toLowerCase().endsWith("jar") ) {
-                unzipFile(artifact, targetDir);
-            } else if (!Files.exists(targetFile)) {
-                Files.copy(Paths.get(artifact.getAbsolutePath()), targetFile);
-            }
-        } catch (IOException e) {
-            throw new MojoExecutionException("Could not unpack artifact", e);
-        }
-
-    }
 
     /**
      * Get the artifact file from the given url.
@@ -103,27 +59,61 @@ public class ArtifactHandler {
      */
     public File getArtifact(String url) throws MojoExecutionException {
         if (url.startsWith("mvn:")) {
-            Artifact artifact = new DefaultArtifact(url.toString().substring(4));
-            ArtifactRequest req = new ArtifactRequest().setRepositories(this.repositories).setArtifact(artifact);
-            ArtifactResult resolutionResult;
-            try {
-                resolutionResult = repositorySystem.resolveArtifact(repositorySystemSession, req);
-
-            } catch (ArtifactResolutionException e) {
-                throw new MojoExecutionException("Artifact " + url.toString() + " could not be resolved.", e);
+            String mvnUrl = url;
+            String subUrl = "";
+            if (mvnUrl.contains("!")) {
+                subUrl = mvnUrl.substring(mvnUrl.lastIndexOf("!") + 1);
+                mvnUrl = mvnUrl.substring(0, mvnUrl.lastIndexOf("!"));
             }
-
+            ArtifactResult resolutionResult = getArtifactResult(mvnUrl);
             // The file should exists, but we never know.
             File file = resolutionResult.getArtifact().getFile();
             if (file == null || !file.exists()) {
                 log.warn("Artifact " + url.toString() + " has no attached file. Its content will not be copied in the target model directory.");
             }
-            return file;
+
+            if (subUrl.equals("")) {
+                return file;
+            } else {
+                // Extract file from JAR or ZIP
+                File fileFromArchive = null;
+                try {
+                    fileFromArchive = getFileFromArchive(file, subUrl);
+                } catch (IOException e) {
+                    throw new MojoExecutionException("Could not decompress: " + fileFromArchive.getAbsolutePath() + " file: " + fileFromArchive);
+                }
+                if (fileFromArchive == null || !fileFromArchive.exists()) {
+                    throw new MojoExecutionException("File " + subUrl + " does not exists in " + file.getAbsolutePath());
+                }
+                return fileFromArchive;
+            }
         } else {
-            return new File(url);
+            File file = new File(url);
+            if (file == null || !file.exists()) {
+                log.warn("File " + url.toString() + " does not exists.");
+            }
+            return file;
         }
     }
 
+    /**
+     * Get the artifact result from the given url.
+     * @param url
+     * @return
+     * @throws MojoExecutionException
+     */
+    public ArtifactResult getArtifactResult(String url) throws MojoExecutionException {
+        Artifact artifact = new DefaultArtifact(url.toString().substring(4));
+        ArtifactRequest req = new ArtifactRequest().setRepositories(this.repositories).setArtifact(artifact);
+        ArtifactResult resolutionResult;
+        try {
+            resolutionResult = repositorySystem.resolveArtifact(repositorySystemSession, req);
+
+        } catch (ArtifactResolutionException e) {
+            throw new MojoExecutionException("Artifact " + url.toString() + " could not be resolved.", e);
+        }
+        return resolutionResult;
+    }
 
     /**
      * Unzip a given ZIP file to given directory. If the given Src directory contains the file it is skipped.
@@ -291,7 +281,6 @@ public class ArtifactHandler {
         );
     }
 
-
     /*
     public void createChecksum() throws MojoExecutionException{
         log.info("createChecksum");
@@ -311,5 +300,57 @@ public class ArtifactHandler {
         );
     } */
 
+    public File getFileFromArchive(File archive, String path) throws IOException {
+        CompressorInputStream compressorInputStream = null;
+        ArchiveInputStream archiveInputStream = null;
+        File outFile = null;
+        try {
+            if (archive.getName().toLowerCase().endsWith(".tgz") || archive.getName().toLowerCase().endsWith(".tar.gz")) {
+                compressorInputStream = new GzipCompressorInputStream(new FileInputStream(archive));
+                archiveInputStream = new TarArchiveInputStream(compressorInputStream);
+            } else if (archive.getName().toLowerCase().endsWith(".zip") || archive.getName().toLowerCase().endsWith(".jar")) {
+                archiveInputStream = new ZipArchiveInputStream(new FileInputStream(archive));
+            } else if (archive.getName().toLowerCase().endsWith(".bz2") || archive.getName().toLowerCase().endsWith(".tar.bzip2")) {
+                compressorInputStream = new BZip2CompressorInputStream(new FileInputStream(archive));
+                archiveInputStream = new TarArchiveInputStream(compressorInputStream);
+            }
 
+            if (archiveInputStream == null) {
+                throw new IOException("Could not open: " + archive.getAbsolutePath());
+            }
+            if (archiveInputStream != null) {
+                ArchiveEntry entry;
+                while ((entry = archiveInputStream.getNextEntry()) != null) {
+                    if (!entry.isDirectory() && entry.getName().equals(path)) {
+                        FileNameUtils.getExtension(path);
+                        outFile = File.createTempFile("artifacthandler", entry.getName().replaceAll("/","_"));
+                        int count;
+                        byte data[] = new byte[BUFFER_SIZE];
+                        FileOutputStream fos = new FileOutputStream(outFile, false);
+                        try (BufferedOutputStream dest = new BufferedOutputStream(fos, BUFFER_SIZE)) {
+                            while ((count = archiveInputStream.read(data, 0, BUFFER_SIZE)) != -1) {
+                                dest.write(data, 0, count);
+                            }
+                        }
+                        return outFile;
+                    }
+                }
+            }
+        } finally {
+            if (compressorInputStream != null) {
+                try {
+                    compressorInputStream.close();
+                } catch (Exception e) {
+                }
+            }
+
+            if (archiveInputStream != null) {
+                try {
+                    archiveInputStream.close();
+                } catch (Exception e) {
+                }
+            }
+        }
+        return null;
+    }
 }

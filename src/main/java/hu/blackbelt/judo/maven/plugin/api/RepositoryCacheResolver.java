@@ -1,4 +1,4 @@
-package hu.blackbelt.judo.maven.plugin;
+package hu.blackbelt.judo.maven.plugin.api;
 
 import hu.blackbelt.judo.maven.plugin.api.CacheDescriptor;
 import hu.blackbelt.judo.maven.plugin.api.CacheResolver;
