@@ -12,7 +12,7 @@ Plugin artifact:
 <plugin>
     <groupId>hu.blackbelt.judo</groupId>
     <artifactId>judo-maven-plugin</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.1-SNAPSHOT</version>
 </plugin>    
 ```
 
