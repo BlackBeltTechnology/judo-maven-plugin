@@ -21,9 +21,9 @@
 
     <licenses>
         <license>
-            <name>The Apache Software License, Version 2.0</name>
-            <url>http://www.apache.org/licenses/LICENSE-2.0.txt</url>
             <distribution>repo</distribution>
+            <name>Eclipse Public License 2.0</name>
+            <url>https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt</url>
         </license>
     </licenses>
 
@@ -662,11 +662,21 @@
                                 </goals>
                                 <phase>process-sources</phase>
                                 <configuration>
-                                    <licenseName>apache_v2</licenseName>
+                                    <licenseName>epl_v2</licenseName>
                                     <roots>
                                         <root>src/main/java</root>
                                         <root>src/test</root>
                                     </roots>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>second</id>
+                                <goals>
+                                    <goal>update-project-license</goal>
+                                </goals>
+                                <phase>process-sources</phase>
+                                <configuration>
+                                    <licenseName>epl_v2</licenseName>
                                 </configuration>
                             </execution>
                         </executions>
