@@ -53,7 +53,7 @@
         <maven.build.timestamp.format>yyyyMMddHHmmss</maven.build.timestamp.format>
 
         <epsilon-runtime-version>1.5.1.20230905_073415_4e8adc20_develop</epsilon-runtime-version>
-        <epsilon-runtime-eclipse-version>1.5.4.20230906_120835_364ae931_develop</epsilon-runtime-eclipse-version>
+        <epsilon-runtime-eclipse-version>1.5.4.20230911_125258_f71e1039_develop</epsilon-runtime-eclipse-version>
 
         <src.dir>src/main</src.dir>
         <deployOnly>false</deployOnly>
