@@ -1,0 +1,45 @@
+# JUDO Maven Plugin
+
+> A Maven plugin that automates Flutter SDK installation and command execution within Maven builds — downloads versioned archives or clones from Git by channel, with cross-platform support and automatic proxy inheritance.
+
+Key facts:
+- Java 21, Maven 3.8.x with CI-friendly versioning (`${revision}`)
+- Single-module Maven plugin (groupId: `hu.blackbelt.judo`, artifactId: `judo-maven-plugin`)
+- Two goals: `judo:install-flutter` (SDK installation) and `judo:flutter` (CLI command execution)
+- Cross-platform support: Windows, macOS, Linux with platform-specific archive handling
+- Major dependencies: Eclipse JGit, Apache Commons Compress/Exec, Apache HttpClient, Mojo Executor
+- License: Eclipse Public License 2.0 (EPL-2.0)
+
+## Docs
+
+- [README.md](README.md): Plugin usage guide with goal parameters, architecture diagrams, and full POM examples
+- [AGENTS.md](AGENTS.md): Developer guide with project structure, class inventory, build commands, and coding conventions
+- [CONTRIBUTING.md](CONTRIBUTING.md): Build setup, code structure, and contribution guidelines
+- [.github/CIFLOW.md](.github/CIFLOW.md): CI/CD pipeline, branching strategy, and version numbering
+
+## Source — Maven Integration
+
+- [src/main/java/hu/blackbelt/judo/maven/plugin/AbstractFlutterMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/AbstractFlutterMojo.java): Abstract base Mojo handling skip logic, directory management, and factory creation
+- [src/main/java/hu/blackbelt/judo/maven/plugin/FlutterMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/FlutterMojo.java): `flutter` goal — executes Flutter CLI commands with proxy and environment support
+- [src/main/java/hu/blackbelt/judo/maven/plugin/InstallFlutterMojo.java](src/main/java/hu/blackbelt/judo/maven/plugin/InstallFlutterMojo.java): `install-flutter` goal — manages Flutter SDK installation (archive or Git)
+- [src/main/java/hu/blackbelt/judo/maven/plugin/RepositoryCacheResolver.java](src/main/java/hu/blackbelt/judo/maven/plugin/RepositoryCacheResolver.java): Cache resolver backed by Maven's local repository via Aether
+
+## Source — Flutter Core
+
+- [src/main/java/hu/blackbelt/judo/maven/plugin/flutter/FlutterPluginFactory.java](src/main/java/hu/blackbelt/judo/maven/plugin/flutter/FlutterPluginFactory.java): Factory creating FlutterInstaller and FlutterTaskRunner instances
+- [src/main/java/hu/blackbelt/judo/maven/plugin/flutter/FlutterInstaller.java](src/main/java/hu/blackbelt/judo/maven/plugin/flutter/FlutterInstaller.java): Orchestrates Flutter SDK installation via archive download or Git clone
+- [src/main/java/hu/blackbelt/judo/maven/plugin/flutter/FlutterExecutor.java](src/main/java/hu/blackbelt/judo/maven/plugin/flutter/FlutterExecutor.java): Wraps ProcessExecutor to run Flutter commands with proper environment
+- [src/main/java/hu/blackbelt/judo/maven/plugin/flutter/Platform.java](src/main/java/hu/blackbelt/judo/maven/plugin/flutter/Platform.java): Platform detection (OS + architecture) and platform-specific download URL construction
+
+## Source — API Layer
+
+- [src/main/java/hu/blackbelt/judo/maven/plugin/api/DefaultArchiveExtractor.java](src/main/java/hu/blackbelt/judo/maven/plugin/api/DefaultArchiveExtractor.java): Extracts zip, tar.gz, tar.xz, and msi archives using Commons Compress
+- [src/main/java/hu/blackbelt/judo/maven/plugin/api/DefaultFileDownloader.java](src/main/java/hu/blackbelt/judo/maven/plugin/api/DefaultFileDownloader.java): Downloads files via HTTP/HTTPS with proxy and authentication support
+- [src/main/java/hu/blackbelt/judo/maven/plugin/api/DirectoryCacheResolver.java](src/main/java/hu/blackbelt/judo/maven/plugin/api/DirectoryCacheResolver.java): Directory-based artifact caching
+
+## Optional
+
+- [.github/workflows/build.yml](.github/workflows/build.yml): Main CI pipeline — build, test, deploy, release
+- [.github/workflows/release.yml](.github/workflows/release.yml): Release workflow
+- [LICENSE.txt](LICENSE.txt): EPL-2.0 license text
+- [pom.xml](pom.xml): Project build configuration with CI-friendly versioning and 5 profiles
