@@ -52,8 +52,8 @@
         <timestamp>${maven.build.timestamp}</timestamp>
         <maven.build.timestamp.format>yyyyMMddHHmmss</maven.build.timestamp.format>
 
-        <epsilon-runtime-version>2.8.0.20261227_151208_8079b204_develop</epsilon-runtime-version>
-        <epsilon-runtime-eclipse-version>2.8.0.20261227_151434_03b48a98_develop</epsilon-runtime-eclipse-version>
+        <epsilon-runtime-version>2.8.0.20261228_084318_5cb6432e_develop</epsilon-runtime-version>
+        <epsilon-runtime-eclipse-version>2.8.0.20261228_084633_523a28af_develop</epsilon-runtime-eclipse-version>
 
         <src.dir>src/main</src.dir>
         <deployOnly>false</deployOnly>
