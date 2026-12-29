@@ -95,7 +95,7 @@ Exception hierarchy: `FlutterException` (base) → `InstallationException`, `Dow
 - **Apache Commons Exec** 1.3 — External process execution
 - **Apache HttpClient** 4.5.13 — HTTP file downloads with proxy support
 - **Mojo Executor** 2.3.1 — Maven plugin execution chaining
-- **Lombok** 1.18.34 — Code generation (`@Builder`, `@Getter`, `@NonNull`)
+- **Lombok** 1.18.48 — Code generation (`@Builder`, `@Getter`, `@NonNull`)
 - **SLF4J** 2.0.16 — Logging facade
 - **OSGi Core** 6.0.0 — OSGi annotations (provided scope)
 
