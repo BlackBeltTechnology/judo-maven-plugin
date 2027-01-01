@@ -1,10 +1,10 @@
 # AGENTS.md — `src/main/java/hu/blackbelt/judo/maven/plugin/flutter`
 
-Flutter support of the judo Maven plugin: installing the Flutter SDK (archive or git), locating its binary, and running `flutter` or task commands with proxy settings.
+Flutter support of the judo Maven plugin: installing the Flutter SDK (archive or git), locating its binary, and running `flutter` commands with proxy settings.
 
 | File | Purpose |
 | --- | --- |
-| `DefaultFlutterTaskRunner.java` | Runs a Flutter task through `execute(args, environment)`. `buildProxyVariables` overwrites the `noproxy` key in its loop, keeping only the last host. The computed `absoluteTaskLocation` is never passed to `FlutterExecutor`. `maskPassword` masks proxy passwords in log lines. |
+| `DefaultFlutterTaskRunner.java` | Runs a Flutter task through `execute(args, environment)`. `buildProxyVariables` overwrites the `noproxy` key in its loop, keeping only the last host. The computed `absoluteTaskLocation` is never passed to `FlutterExecutor`. `maskPassword` masks passwords only in printed task arguments that contain `proxy=`. |
 | `FlutterExecutor.java` | Runs the binary from `config.getFlutterPath()`, placed first in `arguments`, through `ProcessExecutor`. `executeAndGetResult` and `executeAndRedirectOutput` are the entry points. The binary's parent directory is added to PATH. |
 | `FlutterExecutorConfig.java` | Interface `FlutterExecutorConfig` with `getFlutterPath`, `getInstallDirectory`, `getWorkingDirectory`, `getPlatform`. Package-private `DefaultFlutterExecutorConfig` resolves `\bin\flutter.bat` on Windows and `/bin/flutter` elsewhere. |
 | `FlutterInstaller.java` | Installs Flutter from an archive or from git. `install()` is `synchronized` on a static lock and skips when `flutterIsAlreadyInstalled` matches the version or channel. `setupGitProxy` sets the global `ProxySelector` and reads `proxy.host` even when `getProxyForUrl` returns null. The text "Set remote to" logs without changing the remote. Several `InstallationException`s drop the cause. |
